@@ -23,7 +23,7 @@ $ just faun=../faun serve
 
 ## Updating
 
-`nix flake update faun tree-sitter-faun benchmarks` moves to the newest of each. The [Nightly workflow](.github/workflows/nightly.yml) does so, and publishes the site if it builds.
+`nix flake update faun tree-sitter-faun benchmarks` moves to the newest of each. The [Site workflow](.github/workflows/site.yml) does so each night, and publishes the site if it builds.
 
 ## License
 
