@@ -2,14 +2,16 @@
 // output of play-worker.js, which builds and runs it.
 
 const form = document.querySelector("#play");
-const { source, args, input, examples, stop, share } = form.elements;
+const { source, args, input, examples, finish, stop, share } = form.elements;
 const highlighted = form.querySelector(".editor code");
 const output = form.querySelector(".output pre");
+const prompt = form.querySelector("#prompt");
 const [progress, status] = form.querySelectorAll("progress, [role=status]");
 
 // What fields a link sets, and the longest program it may carry.
 const FIELDS = { source, args, input };
 const LONGEST = 1 << 18;
+const LONGEST_INPUT_SHOWN = 6;
 
 // A string's `${}` contains no other string, comment or brace.
 const TOKENS = new RegExp(
@@ -51,9 +53,12 @@ function span(name, text) {
   return element;
 }
 
-// A last line that is empty has no height of its own.
-const draw = () => highlighted.replaceChildren(...highlight(source.value), "\n");
-source.addEventListener("input", draw);
+function draw() {
+  // A last line that is empty has no height of its own.
+  highlighted.replaceChildren(...highlight(source.value), "\n");
+  input.rows = Math.min(input.value.split("\n").length, LONGEST_INPUT_SHOWN);
+}
+form.addEventListener("input", draw);
 
 // A new line starts below the text of the last. Tab leaves the editor, as anywhere
 // on a page.
@@ -109,7 +114,6 @@ async function open() {
   }
   opened = JSON.stringify(written());
   output.replaceChildren();
-  form.querySelector("details").open = Boolean(args.value || input.value);
   draw();
 }
 addEventListener("hashchange", open);
@@ -117,6 +121,7 @@ addEventListener("hashchange", open);
 examples.addEventListener("change", async () => {
   const link = examples.value;
   examples.selectedIndex = 0;
+  end("");
   // Going back then leads to what was in the editor.
   if (isChanged()) await keep();
   location.hash = link;
@@ -133,18 +138,81 @@ share.addEventListener("click", async () => {
 
 let worker;
 let compiler;
+// Whether the program has asked for input, which it was not given before, and
+// whether it waits for it now.
+let isAsking = false;
+let isWaiting = false;
 
 function end(text) {
   worker?.terminate();
+  output.append(...prompt.childNodes);
   worker = undefined;
-  if (document.activeElement === stop) form.querySelector("[value=run]").focus();
+  if ([stop, finish].includes(document.activeElement) || (isAsking && document.activeElement === input)) output.focus();
+  if (isAsking) converse(false);
   progress.hidden = stop.hidden = true;
   status.textContent = text;
 }
 
+/** Moves the input to the end of the output or back, empty both times. */
+function converse(asking) {
+  isAsking = asking;
+  isWaiting = false;
+  form.classList.toggle("asking", asking);
+  finish.hidden = !asking;
+  input.enterKeyHint = asking ? "send" : "";
+  input.value = form.style.paddingBottom = "";
+  draw();
+}
+
+function waitForInput() {
+  if (!isAsking) {
+    converse(true);
+    // Someone who has gone back to the editor stays there.
+    if (document.activeElement !== source || !isChanged()) input.focus({ preventScroll: true });
+  }
+  isWaiting = true;
+  // The input follows a prompt on its line.
+  const last = output.lastChild;
+  if (last instanceof Text) prompt.append(last.splitText(last.data.lastIndexOf("\n") + 1));
+  status.textContent = "Waiting for input";
+  showInput();
+}
+
+/** Scrolls to the input, above the keyboard of a phone, which covers the page
+    without making it shorter. */
+function showInput() {
+  if (!isAsking) return;
+  form.style.paddingBottom = `${innerHeight - visualViewport.height}px`;
+  finish.parentElement.scrollIntoView({ block: "nearest" });
+  const hidden = finish.parentElement.getBoundingClientRect().bottom - visualViewport.offsetTop - visualViewport.height;
+  if (hidden > 0) scrollBy(0, hidden);
+}
+visualViewport.addEventListener("resize", showInput);
+
+/** Gives the program what is typed, as a line or as the last of its input. */
+function send(isLast) {
+  if (!isWaiting) return;
+  const text = input.value + (isLast ? "" : "\n");
+  output.append(...prompt.childNodes, span("bold", input.value), text && "\n");
+  input.value = "";
+  draw();
+  isWaiting = false;
+  status.textContent = "Running";
+  worker.postMessage({ text, isLast });
+}
+finish.addEventListener("click", () => send(true));
+input.addEventListener("keydown", (event) => {
+  if (!isAsking || event.isComposing) return;
+  const isLine = event.key === "Enter" && !(event.shiftKey || event.ctrlKey || event.metaKey);
+  const isLast = event.key === "d" && event.ctrlKey;
+  if (!isLine && !isLast) return;
+  event.preventDefault();
+  send(isLast);
+});
+
 function run(command) {
-  if (isChanged()) keep();
   end(compiler ? "Compiling" : "Loading the compiler");
+  if (isChanged()) keep();
   output.replaceChildren();
   stop.hidden = false;
   progress.hidden = Boolean(compiler);
@@ -160,9 +228,15 @@ function run(command) {
       status.textContent = "Compiling";
     }
     if (data.running) status.textContent = "Running";
-    if (data.reads) form.querySelector("details").open = true;
     if (data.output) print(data.output);
-    if ("status" in data) end(data.status > 0 ? `Exit status ${data.status}` : "");
+    if (data.asks) waitForInput();
+    if (!("status" in data)) return;
+    const hasAsked = isAsking;
+    end(data.status > 0 ? `Exit status ${data.status}` : "");
+    if (!hasAsked) return;
+    const last = span("", "");
+    output.append(last);
+    last.scrollIntoView({ block: "nearest" });
   };
   worker.postMessage({ command, compiler, url: form.dataset.compiler, ...written() });
 }

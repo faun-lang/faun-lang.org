@@ -23,17 +23,18 @@
 {{ data.playground.source }}</textarea>
     </div>
   </figure>
-  <details{% if data.playground.input %} open{% endif %}>
-    <summary>Input</summary>
-    <div>
-      <label>Arguments <input name="args" spellcheck="false" autocapitalize="off" autocorrect="off"></label>
-      <label>Standard input <textarea name="input" rows="3" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off">
-{{ data.playground.input }}</textarea></label>
-    </div>
-  </details>
   <figure class="code output">
-    <figcaption>Output <progress hidden></progress><span role="status"></span><button type="button" name="stop" hidden>Stop</button></figcaption>
-    <pre tabindex="0" aria-label="Output"></pre>
+    <figcaption>Terminal <progress hidden></progress><span role="status"></span><button type="button" name="stop" hidden>Stop</button></figcaption>
+    <div>
+      <label>$ faun run main.fn <input name="args" aria-label="Arguments" placeholder="[arguments]" spellcheck="false" autocapitalize="off" autocorrect="off"></label>
+      <div class="input">
+        <span id="prompt"></span>
+        <textarea name="input" rows="1" aria-label="Standard input" aria-describedby="prompt" placeholder="[input, or type it when asked]" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off">
+{{ data.playground.input }}</textarea>
+        <button type="button" name="finish" title="Ctrl+D" hidden>End input</button>
+      </div>
+      <pre role="log" tabindex="0" aria-label="Output"></pre>
+    </div>
   </figure>
 </form>
 <script src="{{ get_url(path='play.js', cachebust=true) }}" type="module"></script>
