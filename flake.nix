@@ -4,6 +4,10 @@
   inputs.zola.url = "github:nixos/nixpkgs/nixos-26.05";
   # What the site shows.
   inputs.faun.url = "github:faun-lang/faun";
+  inputs.tree-sitter-faun = {
+    url = "github:faun-lang/tree-sitter-faun";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
   inputs.benchmarks = {
     url = "github:faun-lang/benchmarks";
     flake = false;
@@ -15,6 +19,7 @@
       nixpkgs,
       zola,
       faun,
+      tree-sitter-faun,
       benchmarks,
     }:
     let
@@ -65,7 +70,7 @@
             # The benchmarks' scripts, which build.py and history.py import.
             PYTHONPATH = benchmarks;
             GRAMMARS = pkgs.linkFarm "grammars" {
-              faun = faun.packages.${system}.tree-sitter-faun;
+              faun = tree-sitter-faun.packages.${system}.default;
             };
             FAUN = faun;
             FAUN_REVISION = revision;

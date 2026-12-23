@@ -24,7 +24,7 @@ $ just faun=../faun serve
 
 ## Updating
 
-`nix flake update faun benchmarks` moves to the newest of both. The [Nightly workflow](.github/workflows/nightly.yml) does so, counts the new compiler, and publishes. Run by hand, it also counts the commits it is given.
+`nix flake update faun tree-sitter-faun benchmarks` moves to the newest of each. The [Nightly workflow](.github/workflows/nightly.yml) does so, counts the new compiler, and publishes. Run by hand, it also counts the commits it is given.
 
 ## License
 

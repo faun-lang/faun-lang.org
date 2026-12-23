@@ -72,7 +72,28 @@
         "benchmarks": "benchmarks",
         "faun": "faun",
         "nixpkgs": "nixpkgs_2",
+        "tree-sitter-faun": "tree-sitter-faun",
         "zola": "zola_2"
+      }
+    },
+    "tree-sitter-faun": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798040220,
+        "narHash": "sha256-wxOJUIP8zzfyg5lYlDJY2T1EOFzVFuHVlj3sO+JeWzU=",
+        "owner": "faun-lang",
+        "repo": "tree-sitter-faun",
+        "rev": "1ef614327e2d77520396bfade83f41239ee55c73",
+        "type": "github"
+      },
+      "original": {
+        "owner": "faun-lang",
+        "repo": "tree-sitter-faun",
+        "type": "github"
       }
     },
     "zola": {

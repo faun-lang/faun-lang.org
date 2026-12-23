@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
-      - run: nix flake update faun benchmarks
+      - run: nix flake update faun tree-sitter-faun benchmarks
       # The script refuses what is not a full hash.
       - name: Count each compiler not counted yet
         env:
