@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>{{ page.title }}</h1>
+<nav class="examples" aria-label="Examples">
+  {% for example in data.playground.examples -%}
+  <a href="#{{ example.link }}">{{ example.name }}</a>
+  {% endfor -%}
+  <a href="{{ get_url(path='@/examples.md') }}">more</a>
+</nav>
 <noscript><p>The playground needs JavaScript, which is off. You can <a href="{{ get_url(path='@/_index.md') }}#install">install Faun</a> instead.</p></noscript>
 <form id="play" autocomplete="off" data-worker="{{ get_url(path='play-worker.js', cachebust=true) }}" data-compiler="{{ get_url(path='faun.wasm.gz', cachebust=true) }}">
   <figure class="code editor">
     <figcaption>
-      <select name="examples" aria-label="Examples">
-        <option selected disabled hidden>Examples</option>
-        {% for example in data.playground.menu -%}
-        <option value="{{ example.link }}">{{ example.name }}</option>
-        {% endfor %}
-      </select>
+      main.fn
       <span>
         <button value="run" title="Ctrl+Enter">Run</button>
         <button value="test" title="Check each `expect`">Test</button>

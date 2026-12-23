@@ -21,7 +21,11 @@ h3 a:hover { text-decoration: underline; }
    one above the other. The editor is a text area, whose text is transparent,
    over a copy of the text in colour. */
 body:has(#play) { max-width: 96rem; }
-#play { display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); gap: 1.25rem; height: calc(100svh - 11rem); min-height: 24rem; margin: 1rem 0; }
+body:has(#play) h1 { margin-top: 1.5rem; }
+.examples { display: flex; flex-wrap: wrap; gap: 0 1.25rem; color: var(--muted); }
+.examples a { padding: 0.35rem 0; }
+.examples :is(a:hover, [aria-current]) { color: var(--ink); }
+#play { display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); gap: 1.25rem; height: calc(100svh - 13rem); min-height: 24rem; margin: 0.5rem 0 1rem; }
 body:has(#play) footer { margin-top: 1rem; }
 #play .code { display: flex; flex-direction: column; min-height: 0; margin: 0; }
 #play .code > div { flex: 1; overflow: auto; }
@@ -36,8 +40,6 @@ body:has(#play) footer { margin-top: 1rem; }
 .editor > div > * { grid-area: 1 / 1; min-width: 100%; min-height: 100%; margin: 0; padding: 0.75rem 1rem; border: 0; overflow: hidden; font: 0.8125rem/1.6 var(--mono); font-variant-ligatures: none; white-space: pre; }
 .editor > div > pre { width: max-content; max-height: none; }
 .editor textarea { width: 100%; background: none; color: transparent; caret-color: var(--ink); resize: none; }
-#play select { field-sizing: content; height: 2.5rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-#play select option { background: var(--paper); color: var(--ink); }
 /* What the program is given comes before its output, until it asks for more. */
 .output > div { display: flex; flex-direction: column; padding: 0.5rem 0; font: 0.8125rem/1.6 var(--mono); }
 .output > div > * { display: flex; flex: none; padding: 0.25rem 1rem; }
@@ -53,6 +55,7 @@ body:has(#play) footer { margin-top: 1rem; }
 .output :is(input, textarea):focus-visible { outline-offset: 2px; }
 
 @media (width < 48rem) {
+  .examples { gap: 0 1rem; font-size: 0.875rem; }
   #play { grid-template: auto / minmax(0, 1fr); gap: 1rem; height: auto; }
   #play .code { margin-inline: calc(-1 * var(--gutter)); }
   #play .output { min-height: 12rem; }

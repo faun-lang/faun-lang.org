@@ -30,11 +30,20 @@ REVISION = os.environ["FAUN_REVISION"]
 REPOSITORY = "https://github.com/faun-lang/faun"
 BENCHMARKS_SITE = "https://faun-lang.github.io/benchmarks"
 BENCHMARKS_REPOSITORY = "https://github.com/faun-lang/benchmarks"
-# The examples the home page shows, whole and in this order, with the arguments
-# the playground gives each.
-SAMPLES = {"greeting": "", "fizzbuzz": "15"}
-# The programs in the playground's menu, after the home page's.
-MENU = ("word-frequency", "access-log", "shortest-path", "game-of-life", "sudoku")
+# The examples the home page shows, whole and in this order.
+SAMPLES = ("greeting", "fizzbuzz")
+# The programs above the playground's editor, from this site's samples, Faun's
+# examples or the benchmarks' programs, with the arguments and input of each.
+PLAYGROUND = {
+    "hello": {},
+    "fizzbuzz": {"args": "15"},
+    "fibonacci": {"args": "20"},
+    "shapes": {},
+    "words": {},
+    "greeting": {"args": "Ada"},
+    "orders": {"input": "3 apples\n2 bananas"},
+    "guess": {},
+}
 # How large an input the playground makes for a program.
 INPUT_SIZE = 20
 LINK = re.compile(r"(\]\()(?!https?:|#|mailto:)([^)\s]+)(\))")
@@ -115,50 +124,54 @@ def examples():
 def samples():
     """The home page's programs."""
     found = []
-    for name, args in SAMPLES.items():
+    for name in SAMPLES:
         source = (FAUN / "examples" / f"{name}.fn").read_text()
         found.append(
             {
                 "name": f"{name}.fn",
                 "html": highlighted(source, "faun"),
                 "source": f"{REPOSITORY}/blob/{REVISION}/examples/{name}.fn",
-                "play": playground_link(source, args),
+                "play": playground_link(source, **PLAYGROUND[name]),
             }
         )
     return found
 
 
-def playground(samples, examples):
-    """The program the playground opens with, and the others in its menu."""
-    orders = SITE / "samples/orders"
-    source, input = (orders.with_suffix(end).read_text() for end in (".fn", ".txt"))
-    links = {
-        program["id"]: program["play"]
-        for topic in examples
-        for program in topic["programs"]
-    }
-    menu = {
-        "orders": playground_link(source, input=input),
-        **{sample["name"].removesuffix(".fn"): sample["play"] for sample in samples},
-        **{name: links[name] for name in MENU},
+def playground():
+    """The program the playground opens with, and those above its editor."""
+    places = (
+        SITE / "samples/{}.fn",
+        FAUN / "examples/{}.fn",
+        BENCHMARKS / "programs/{}/main.fn",
+    )
+    sources = {
+        name: next(
+            path.read_text()
+            for path in (Path(str(place).format(name)) for place in places)
+            if path.exists()
+        )
+        for name in PLAYGROUND
     }
     return {
-        "source": source,
-        "input": input,
-        "menu": [{"name": name, "link": link} for name, link in menu.items()],
+        "source": sources["orders"],
+        **PLAYGROUND["orders"],
+        "examples": [
+            {"name": name, "link": playground_link(source, **PLAYGROUND[name])}
+            for name, source in sources.items()
+        ],
     }
 
 
 def main():
     if len(sys.argv) != 1:
         raise SystemExit(__doc__)
-    shown = {"samples": samples(), "examples": examples()}
     data = {
         "repository": REPOSITORY,
         "revision": REVISION,
         "benchmarks": BENCHMARKS_SITE,
-        **shown,
-        "playground": playground(**shown),
+        "samples": samples(),
+        "examples": examples(),
+        "playground": playground(),
     }
     (SITE / "data.json").write_text(json.dumps(data, indent=1) + "\n")
     shared = BENCHMARKS / "site/static"

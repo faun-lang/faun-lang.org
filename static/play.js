@@ -2,10 +2,11 @@
 // output of play-worker.js, which builds and runs it.
 
 const form = document.querySelector("#play");
-const { source, args, input, examples, finish, stop, share } = form.elements;
+const { source, args, input, finish, stop, share } = form.elements;
 const highlighted = form.querySelector(".editor code");
 const output = form.querySelector(".output pre");
 const prompt = form.querySelector("#prompt");
+const examples = document.querySelectorAll(".examples [href^='#']");
 const [progress, status] = form.querySelectorAll("progress, [role=status]");
 
 // What fields a link sets, and the longest program it may carry.
@@ -115,17 +116,21 @@ async function open() {
   opened = JSON.stringify(written());
   output.replaceChildren();
   draw();
+  for (const link of examples) link.ariaCurrent = link.hash === location.hash ? "true" : null;
 }
 addEventListener("hashchange", open);
 
-examples.addEventListener("change", async () => {
-  const link = examples.value;
-  examples.selectedIndex = 0;
-  end("");
-  // Going back then leads to what was in the editor.
-  if (isChanged()) await keep();
-  location.hash = link;
-});
+// Going back from an example leads to what was in the editor.
+for (const link of examples) {
+  link.addEventListener("click", async (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    end("");
+    if (!isChanged()) return;
+    event.preventDefault();
+    await keep();
+    location.hash = link.hash;
+  });
+}
 
 share.addEventListener("click", async () => {
   await keep();

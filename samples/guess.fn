@@ -1,0 +1,25 @@
+# Guess: think of a number, and give a hint for each guess typed.
+
+import std.host {Host, Reader, Stdin}
+
+hint : (Nat, Nat) -> Str
+hint(guess, number)
+  if guess < number then "higher"
+  if guess > number then "lower"
+  else "yes!"
+
+play! : (Host, Reader(Stdin), Nat) => []
+play!(host, reader, number) -> (
+  host.print!("? ")
+  (reader, line) = reader.next_line!()
+  line is Ok(Line(bytes)) else return host.exit!(1)
+  Nat.from_utf8(bytes) is Ok(guess) else return play!(host, reader, number)
+  host.println!(hint(guess, number))
+  if guess == number then host.exit!(0) else play!(host, reader, number)
+)
+
+main!(host) -> (
+  host.entropy.bytes!(1) is Ok([byte]) else return host.exit!(1)
+  host.println!("Guess my number, from 1 to 100.")
+  play!(host, Reader.new(host.stdin), byte.to_nat() % 100 + 1)
+)

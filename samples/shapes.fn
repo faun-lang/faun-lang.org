@@ -1,0 +1,19 @@
+# Shapes: a type with three tags, and a method with a clause for each.
+
+Shape : [Square(Nat), Rectangle(Nat, Nat), Triangle(Nat, Nat)].(
+  inspect : Shape -> Str
+
+  area : Shape -> Nat
+  area(Square(side)) -> side * side
+  area(Rectangle(width, height)) -> width * height
+  area(Triangle(base, height)) -> base * height / 2
+)
+
+expect Square(3).area() == 9
+expect Triangle(4, 3).area() == 6
+
+main!(host) -> (
+  shapes = [Square(3), Rectangle(2, 5), Triangle(4, 3)]
+  host.print_lines!(shapes.map(|shape| "${shape} has area ${shape.area()}"))
+  host.exit!(0)
+)

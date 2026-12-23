@@ -1,0 +1,17 @@
+# Words: count the words of a sentence, and list the most frequent first.
+
+import std {Reverse}
+
+sentence = "the cat and the dog and the bird"
+
+counted : Str -> List((Str, Nat))
+counted(text) -> (
+  Map.counted(text.split(" ")).to_list().sort_on(|(word, count)| (Reverse(count), word))
+)
+
+expect counted("a b a") == [("a", 2), ("b", 1)]
+
+main!(host) -> (
+  host.print_lines!(counted(sentence).map(|(word, count)| "${count} ${word}"))
+  host.exit!(0)
+)
