@@ -11,7 +11,7 @@
   <a href="{{ data.benchmarks }}/">Benchmarks</a>
 </p>
 {% for sample in data.samples -%}
-{{ macros::code(name=sample.name, label=sample.name, html=sample.html, source=sample.source) }}
+{{ macros::code(name=sample.name, label=sample.name, html=sample.html, source=sample.source, play=sample.play) }}
 {% endfor %}
 {{ section.content | safe }}
 {% endblock %}

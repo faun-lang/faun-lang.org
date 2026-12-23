@@ -1,7 +1,8 @@
-{# Code in a frame, under its name and what there is to say of it. #}
-{% macro code(name, label, html, source, about="") %}
+{# Code in a frame, under its name and what there is to say of it: `about`, and
+   `play`, the fragment that opens it in the playground. #}
+{% macro code(name, label, html, source, about="", play="") %}
 <figure class="code">
-  <figcaption><a href="{{ source }}" title="On GitHub">{{ name }}</a>{% if about %}<span>{{ about | safe }}</span>{% endif %}</figcaption>
+  <figcaption><a href="{{ source }}" title="On GitHub">{{ name }}</a>{% if about or play %}<span>{{ about | safe }}{% if about and play %} · {% endif %}{% if play %}<a href="{{ get_url(path='@/play.md') }}#{{ play }}" title="Open in the playground">run it</a>{% endif %}</span>{% endif %}</figcaption>
   <pre tabindex="0" aria-label="{{ label }}"><code>{{ html | safe }}</code></pre>
 </figure>
 {% endmacro %}

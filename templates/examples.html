@@ -16,8 +16,8 @@
   <article id="{{ example.id }}">
     <h3><a href="#{{ example.id }}">{{ example.title }}</a></h3>
     {{ example.summary | markdown | safe }}
-    {% set about = example.lines ~ ' lines · <a href="' ~ example.compare ~ '">in other languages</a>' -%}
-    {{ macros::code(name=example.id ~ ".fn", label=example.title ~ " in Faun", html=example.html, source=example.source, about=about) }}
+    {% set about = '<span class="lines">' ~ example.lines ~ ' lines · </span><a href="' ~ example.compare ~ '">in other languages</a>' -%}
+    {{ macros::code(name=example.id ~ ".fn", label=example.title ~ " in Faun", html=example.html, source=example.source, about=about, play=example.play) }}
     <details>
       <summary>Specification</summary>
       {{ example.specification | markdown | safe }}
