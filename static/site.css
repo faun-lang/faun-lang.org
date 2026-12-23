@@ -12,9 +12,6 @@
   --muted: light-dark(#686863, #a0a098);
   --rule: light-dark(#e3e3df, #33332f);
   --bar: light-dark(#358ee6, #4a9ef8);
-  --on: light-dark(#d9480f, #e8743a);
-  --b1: light-dark(#dae8f9, #1f2d3c); --b2: light-dark(#b9d4f6, #253f5d); --b3: light-dark(#98c0f2, #2a527f);
-  --w1: light-dark(#ffddd9, #3a2523); --w2: light-dark(#ffbfb8, #58302e); --w3: light-dark(#fca098, #773c3a);
   --code-paper: light-dark(#f8f8f7, #1c1c1b);
   --code-string: light-dark(#0a6640, #7cc99a);
   --code-constant: light-dark(#9a3c00, #f0a070);
@@ -90,70 +87,12 @@ pre .type { color: var(--code-type); }
 pre .property { color: var(--code-property); }
 pre :is(.operator, .punctuation) { color: var(--muted); }
 
-/* The history. What can be picked is underlined with dots, and what is picked
-   is bold. Each measure is drawn, and the one picked is shown. */
-.picks { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 1rem 0 0; padding: 0; border: 0; }
-.picks legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.picks label { position: relative; padding: 0.35rem 0; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 0.3em; }
-.picks label:hover { color: var(--ink); text-decoration-style: solid; }
-.picks label:has(:checked) { color: var(--ink); font-weight: 700; text-decoration: none; }
-.picks label:has(:focus-visible) { outline: 2px solid var(--bar); border-radius: 2px; }
-.picks input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.measure { display: none; }
-body:has(#measure-instructions:checked) #instructions,
-body:has(#measure-memory:checked) #memory,
-body:has(#measure-binary:checked) #binary,
-body:has(#measure-compile-instructions:checked) #compile-instructions,
-body:has(#measure-compile-memory:checked) #compile-memory { display: block; }
-.measure h2 { margin-top: 2rem; }
-
-/* A line over time, from zero up. Its dots are laid over it. */
-.line { position: relative; margin: 0 4px; }
-.line svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
-.line polyline { fill: none; stroke: var(--bar); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.line a { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--bar); }
-.line a::after { content: ""; position: absolute; inset: -8px -3px; }
-.line a.on, :root:not(.js) .line a:hover { z-index: 1; background: var(--on); box-shadow: 0 0 0 2px var(--paper); }
-.overall { margin: 1.5rem 0 2.5rem; }
-.overall .line { height: 10rem; margin-right: 2.75rem; }
-.overall .line a { width: 8px; height: 8px; margin: -4px 0 0 -4px; }
-.overall .tick { position: absolute; left: -4px; right: -0.4rem; border-top: 1px solid var(--rule); }
-.overall .tick.one { border-color: var(--muted); }
-.overall .tick span { position: absolute; left: calc(100% + 0.4rem); transform: translateY(-50%); color: var(--muted); font: 0.7rem var(--mono); }
-.ends { display: flex; justify-content: space-between; margin: 0.35rem 2.75rem 0 0; color: var(--muted); font: 0.7rem var(--mono); }
-
-.programs { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; }
-.programs th { font-weight: 400; text-align: left; }
-.programs thead { color: var(--muted); }
-.programs thead th { padding: 0 0.5rem 0.35rem 0; border-bottom: 1px solid var(--muted); }
-.programs tbody :is(th, td) { height: 2.6rem; padding: 0 0.5rem 0 0; border-bottom: 1px solid var(--rule); }
-.programs th:first-child { width: 11.5rem; }
-.programs .figure { width: 6.5rem; text-align: right; }
-.programs td.figure { font: 0.85rem var(--mono); white-space: nowrap; }
-.programs .trend { padding: 0 0 0 1.5rem; }
-.programs .line { height: 1.6rem; }
-.b1 { background: var(--b1); } .b2 { background: var(--b2); } .b3 { background: var(--b3); }
-.w1 { background: var(--w1); } .w2 { background: var(--w2); } .w3 { background: var(--w3); }
-
-#tip { position: fixed; z-index: 3; padding: 0.4rem 0.75rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); font-size: 0.8rem; pointer-events: none; }
-#tip[hidden] { display: none; }
-#tip b { display: block; font: 700 0.85rem var(--mono); }
-
 @media (width < 48rem) {
   body { padding: 0.5rem 1rem 3rem; }
   h1 small { display: block; line-height: 1.5; }
   pre { padding: 0.75rem; font-size: 0.75rem; }
   .code figcaption { padding: 0 0.75rem; }
   article pre { max-height: none; }
-  /* A program's line takes one of its own. */
-  .programs, .programs :is(thead, tbody) { display: block; }
-  .programs tr { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 5rem; align-items: baseline; }
-  .programs thead tr { border-bottom: 1px solid var(--muted); }
-  .programs tbody tr { padding: 0.5rem 0 0.6rem; border-bottom: 1px solid var(--rule); }
-  .programs tr > * { width: auto !important; height: auto !important; border: 0 !important; }
-  .programs .figure { padding: 0.1rem 0.25rem; }
-  .programs .trend { grid-column: 1 / -1; padding: 0.4rem 0 0; }
-  .programs .trend:empty { display: none; }
 }
 @media (width < 26rem) {
   .masthead { gap: 0 0.75rem; }

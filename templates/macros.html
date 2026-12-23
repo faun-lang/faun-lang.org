@@ -5,15 +5,3 @@
   <pre tabindex="0" aria-label="{{ label }}"><code>{{ html | safe }}</code></pre>
 </figure>
 {% endmacro %}
-
-{# A line over time, from zero. The line stretches to its box, and the dots are
-   laid over it, so that they stay round. Each leads to its Faun commit. #}
-{% macro line(found, label) %}
-<div class="line" role="group" aria-label="{{ label }}">
-  {% for tick in found.ticks | default(value=[]) %}<div class="tick{% if tick.text == "1" %} one{% endif %}" style="top:{{ tick.at }}%" aria-hidden="true"><span>{{ tick.text }}</span></div>{% endfor %}
-  <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">{% for points in found.lines %}<polyline points="{{ points }}"/>{% endfor %}</svg>
-  {% for point in found.points -%}
-  <a href="https://github.com/faun-lang/faun/commit/{{ point.commit }}" style="left:{{ point.x / 10 }}%;top:{{ point.y }}%" title="{{ point.value }} · {{ point.date }} · {{ point.commit | truncate(length=7, end='') }}"></a>
-  {%- endfor %}
-</div>
-{% endmacro %}

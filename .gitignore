@@ -4,8 +4,7 @@
 
 __pycache__/
 
-# What build.py gives Zola, the site, and the programs history.py builds.
+# What build.py gives Zola, and the site.
 /data.json
 /static/std
 /public/
-/build/

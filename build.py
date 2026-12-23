@@ -3,9 +3,9 @@
 
     build.py
 
-Writes data.json: the home page's samples, from Faun's examples; the examples,
-from the everyday programs of faun-lang/benchmarks; and the history, from
-counts. The benchmarks' scripts read their programs and colour the source.
+Writes data.json: the home page's samples, from Faun's examples, and the
+examples, from the everyday programs of faun-lang/benchmarks. The benchmarks'
+scripts read their programs and colour the source.
 Links static/std to the standard library's pages, which flake.nix builds."""
 
 import json
@@ -17,8 +17,6 @@ from pathlib import Path
 from bench import LANGUAGES, PATTERNS, PROGRAMS, folder_of, lines_of_code, origin_of
 from bench import ROOT as BENCHMARKS
 from highlight import highlighted
-from history import ORIGINS
-from history_data import history
 
 SITE = Path(__file__).resolve().parent
 FAUN = Path(os.environ["FAUN"])
@@ -94,18 +92,12 @@ def samples():
 def main():
     if len(sys.argv) != 1:
         raise SystemExit(__doc__)
-    titles = {
-        program: title_and_body((folder_of(program) / "README.md").read_text())[0]
-        for program in PROGRAMS
-        if origin_of(program) in ORIGINS
-    }
     data = {
         "repository": REPOSITORY,
         "revision": REVISION,
         "benchmarks": BENCHMARKS_SITE,
         "samples": samples(),
         "examples": examples(),
-        "history": history(titles),
     }
     (SITE / "data.json").write_text(json.dumps(data, indent=1) + "\n")
     pages = SITE / "static/std"

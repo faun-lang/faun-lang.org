@@ -10,14 +10,12 @@
     <link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ get_url(path='site.css', cachebust=true) }}">
     <script src="{{ get_url(path='theme.js', cachebust=true) }}"></script>
-    {% block script %}{% endblock %}
   </head>
   <body>
     <header class="masthead">
       <a href="{{ get_url(path='@/_index.md') }}">faun</a>
       <nav>
         <a href="{{ get_url(path='@/examples.md') }}"{% if path == "/examples/" %} aria-current="page"{% endif %}>examples</a>
-        <a href="{{ get_url(path='@/history.md') }}"{% if path == "/history/" %} aria-current="page"{% endif %}>history</a>
         <a href="{{ get_url(path='std', trailing_slash=true) }}" title="The standard library">std</a>
         <a href="{{ data.repository }}">github</a>
         <button type="button" class="theme" hidden>

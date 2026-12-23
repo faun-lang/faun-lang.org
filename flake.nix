@@ -62,12 +62,8 @@
               (pkgs.python3.withPackages (python: [ python.tree-sitter ]))
               pkgs.just
               pkgs.nixfmt
-            ]
-            # What history.py counts with.
-            ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.valgrind;
-            # The benchmarks' tool that measures memory is built as they build it.
-            hardeningDisable = [ "all" ];
-            # The benchmarks' scripts, which build.py and history.py import.
+            ];
+            # The benchmarks' scripts, which build.py imports.
             PYTHONPATH = benchmarks;
             GRAMMARS = pkgs.linkFarm "grammars" {
               faun = tree-sitter-faun.packages.${system}.default;
