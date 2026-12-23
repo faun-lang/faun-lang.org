@@ -1,38 +1,28 @@
 #!/usr/bin/env python3
-"""Give Zola the data its generated pages show.
+"""Give Zola what it reads besides the templates and the text.
 
     build.py
 
-Writes site/data.json, which is not committed: the examples, from the
-everyday programs of faun-lang/benchmarks; the home page's samples, from this
-repository's examples; and the history, from the counts in target/counts.
-The pages themselves are in site/content, and the standard library's are
-`faun docs`' own, which the justfile writes beside them.
+Writes data.json: the home page's samples, from Faun's examples; the examples,
+from the everyday programs of faun-lang/benchmarks; and the history, from
+counts. The benchmarks' scripts read their programs and colour the source.
+Links static/std to the standard library's pages, which flake.nix builds."""
 
-The benchmarks are a checkout named in FAUN_BENCHMARKS, or beside this one
-at ../benchmarks, whose scripts also colour the source and read the counts.
-The Site workflow clones one only to publish: without one, as in a pull
-request's check, the examples and the history are left empty and the
-samples plain."""
-
-import html
 import json
 import os
 import re
 import sys
 from pathlib import Path
 
-FAUN = Path(__file__).resolve().parent.parent
-BENCHMARKS = Path(os.environ.get("FAUN_BENCHMARKS", FAUN.parent / "benchmarks"))
-FOUND = (BENCHMARKS / "bench.py").exists()
+from bench import LANGUAGES, PATTERNS, PROGRAMS, folder_of, lines_of_code, origin_of
+from bench import ROOT as BENCHMARKS
+from highlight import highlighted
+from history import ORIGINS
+from history_data import history
 
-if FOUND:
-    from history import ORIGINS, PROGRAMS, folder_of, origin_of  # noqa: E402
-    from history_data import history  # noqa: E402
-    from bench import LANGUAGES, PATTERNS, lines_of_code  # noqa: E402
-    from highlight import highlighted  # noqa: E402
-
-SITE = FAUN / "site"
+SITE = Path(__file__).resolve().parent
+FAUN = Path(os.environ["FAUN"])
+REVISION = os.environ["FAUN_REVISION"]
 REPOSITORY = "https://github.com/faun-lang/faun"
 BENCHMARKS_SITE = "https://faun-lang.github.io/benchmarks"
 BENCHMARKS_REPOSITORY = "https://github.com/faun-lang/benchmarks"
@@ -88,13 +78,12 @@ def examples():
 
 
 def samples():
-    """The home page's programs, from examples/."""
-    colour = highlighted if FOUND else lambda source, _: html.escape(source)
+    """The home page's programs."""
     return [
         {
             "name": f"{name}.fn",
-            "html": colour((FAUN / "examples" / f"{name}.fn").read_text(), "faun"),
-            "source": f"{REPOSITORY}/blob/main/examples/{name}.fn",
+            "html": highlighted((FAUN / "examples" / f"{name}.fn").read_text(), "faun"),
+            "source": f"{REPOSITORY}/blob/{REVISION}/examples/{name}.fn",
         }
         for name in SAMPLES
     ]
@@ -103,24 +92,22 @@ def samples():
 def main():
     if len(sys.argv) != 1:
         raise SystemExit(__doc__)
+    titles = {
+        program: title_and_body((folder_of(program) / "README.md").read_text())[0]
+        for program in PROGRAMS
+        if origin_of(program) in ORIGINS
+    }
     data = {
         "repository": REPOSITORY,
         "benchmarks": BENCHMARKS_SITE,
-        "examples": [],
         "samples": samples(),
-        "history": None,
+        "examples": examples(),
+        "history": history(titles),
     }
-    if FOUND:
-        programs = {
-            program: title_and_body((folder_of(program) / "README.md").read_text())[0]
-            for program in PROGRAMS
-            if origin_of(program) in ORIGINS
-        }
-        data["examples"] = examples()
-        data["history"] = history(programs)
-    else:
-        print(f"no benchmarks at {BENCHMARKS}: the examples and history are empty")
     (SITE / "data.json").write_text(json.dumps(data, indent=1) + "\n")
+    pages = SITE / "static/std"
+    pages.unlink(missing_ok=True)
+    pages.symlink_to(os.environ["STD_DOCS"])
 
 
 if __name__ == "__main__":

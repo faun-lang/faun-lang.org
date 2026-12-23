@@ -1,0 +1,11 @@
+.env
+.direnv/
+.claude/settings.local.json
+
+__pycache__/
+
+# What build.py gives Zola, the site, and the programs history.py builds.
+/data.json
+/static/std
+/public/
+/build/

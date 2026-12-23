@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
-"""Count what one Faun compiler does, to see how it changes over time.
+"""Count what Faun compilers do, to see how Faun changes over time.
 
-    history.py          count the newest commit on main
-    history.py COMMIT   count that commit
+    history.py             count the Faun that flake.lock pins
+    history.py COMMIT...   count these commits, such as older ones
 
-Each compiler builds the programs of faun-lang/benchmarks whose origin is
-its everyday programs or the benchmarks game, and runs each at its `quick`
-size under Valgrind, which counts the same instructions on any machine
-however busy it is. So this can
-run in CI, where a time would mean nothing. Memory does depend on the kind of
-machine, which is kept with it. The site's history page says what is counted.
+One counted already is left alone. Each compiler builds the programs of
+faun-lang/benchmarks whose origin is its everyday programs or the benchmarks
+game, and runs each at its `quick` size under Valgrind, which counts the same
+instructions on any machine however busy it is. So this can run in CI, where a
+time would mean nothing. Memory does depend on the kind of machine, which is
+kept with it. The history page says what is counted.
 
-The programs, and how each is built and run, are a checkout of
-faun-lang/benchmarks named in FAUN_BENCHMARKS, or beside this one at
-../benchmarks. Nothing pins it: the History workflow clones its newest
-commit. The counts are a file per compiler in target/counts, a checkout of
-this repository's `history` branch."""
+The counts are a file for each compiler in counts."""
 
 import hashlib
 import inspect
@@ -28,14 +24,13 @@ import statistics
 import subprocess
 import sys
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
-FAUN = Path(__file__).resolve().parent.parent
-# bench.py builds into a folder of its own, which in a read-only checkout of
-# the benchmarks has to be somewhere else.
-os.environ.setdefault("BENCH_BUILD", str(FAUN / "target/history"))
-BENCHMARKS = Path(os.environ.get("FAUN_BENCHMARKS", FAUN.parent / "benchmarks"))
-sys.path.append(str(BENCHMARKS))
+SITE = Path(__file__).resolve().parent
+# bench.py builds beside itself unless told otherwise, and its folder can't be
+# written to.
+os.environ.setdefault("BENCH_BUILD", str(SITE / "build"))
 
 from bench import (  # noqa: E402
     BUILD,
@@ -49,7 +44,7 @@ from bench import (  # noqa: E402
 )
 from inputs import GENERATORS  # noqa: E402
 
-HISTORY = FAUN / "target/counts"
+COUNTS = SITE / "counts"
 # The origins whose programs are counted.
 ORIGINS = ("everyday", "benchmarks-game")
 LANGUAGE = LANGUAGES["faun"]
@@ -169,12 +164,17 @@ def reason(problem):
     return said[0] if said else problem.strip().splitlines()[-1]
 
 
+def flake(commit):
+    """Faun's flake at a commit, as a Nix expression."""
+    return f'builtins.getFlake "github:faun-lang/faun/{commit}"'
+
+
 def compiler(commit):
-    """Build Faun at a commit, without its tests, which are its own to run."""
+    """Build Faun at a commit, as flake.nix does the one it pins."""
     system = f"{platform.machine()}-linux"
     expression = (
-        f'(builtins.getFlake "github:faun-lang/faun/{commit}")'
-        f".packages.{system}.default.overrideAttrs {{ doCheck = false; }}"
+        f"({flake(commit)}).packages.{system}.default.overrideAttrs"
+        " { doCheck = false; }"
     )
     built = subprocess.run(
         [
@@ -194,24 +194,15 @@ def compiler(commit):
 
 
 def committed(commit):
-    """When a commit was made, in UTC, from this checkout's history."""
-    subprocess.run(["git", "fetch", "-q", "origin", commit], cwd=FAUN, check=True)
-    shown = subprocess.run(
-        [
-            "git",
-            "show",
-            "-s",
-            "--format=%cd",
-            "--date=format-local:%Y-%m-%dT%H:%M:%SZ",
-            commit,
-        ],
-        cwd=FAUN,
-        env=os.environ | {"TZ": "UTC"},
+    """When a commit was made, in UTC."""
+    seconds = subprocess.run(
+        ["nix", "eval", "--impure", "--expr", f"({flake(commit)}).lastModified"],
         check=True,
         stdout=subprocess.PIPE,
         text=True,
     )
-    return shown.stdout.strip()
+    when = datetime.fromtimestamp(int(seconds.stdout), UTC)
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def record(commit):
@@ -233,7 +224,7 @@ def record(commit):
             failed[program] = reason(str(problem))
             print(f"FAILED {program}: {failed[program]}", file=sys.stderr, flush=True)
     if not programs:
-        raise SystemExit("this Faun builds none of the programs")
+        raise RuntimeError("this Faun builds none of the programs")
     # The compiler's commit date, so that old ones can be counted later.
     when = committed(commit)
     entry = {
@@ -243,15 +234,14 @@ def record(commit):
         "programs": programs,
         "failed": failed,
     }
-    HISTORY.mkdir(parents=True, exist_ok=True)
-    path = HISTORY / f"{when[:10]}-{commit[:7]}.json"
+    path = COUNTS / f"{when[:10]}-{commit[:7]}.json"
     path.write_text(json.dumps(entry, indent=2) + "\n")
-    print(path.relative_to(FAUN))
+    print(path.relative_to(SITE))
 
 
 def entries():
     """Every compiler counted, the oldest first."""
-    found = [json.loads(path.read_text()) for path in HISTORY.glob("*.json")]
+    found = [json.loads(path.read_text()) for path in COUNTS.glob("*.json")]
     for entry in found:
         # Counts from before each program had a folder of its own in the
         # benchmarks name it `suite/program`.
@@ -263,21 +253,25 @@ def entries():
 
 
 def main():
-    if len(sys.argv) > 2 or any(arg.startswith("-") for arg in sys.argv[1:]):
+    if any(argument.startswith("-") for argument in sys.argv[1:]):
         raise SystemExit(__doc__)
-    commit = sys.argv[1] if len(sys.argv) == 2 else None
-    if not commit:
-        found = subprocess.run(
-            ["git", "ls-remote", "origin", "refs/heads/main"],
-            cwd=FAUN,
-            check=True,
-            stdout=subprocess.PIPE,
-            text=True,
-        )
-        commit = found.stdout.split()[0]
-    if not re.fullmatch(r"[0-9a-f]{40}", commit):
-        raise SystemExit(f"not a full commit hash: {commit}")
-    record(commit)
+    commits = sys.argv[1:] or [os.environ["FAUN_REVISION"]]
+    for commit in commits:
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            raise SystemExit(f"not a full commit hash: {commit}")
+    counted = {entry["commit"] for entry in entries()}
+    new = [commit for commit in dict.fromkeys(commits) if commit not in counted]
+    failed = 0
+    for commit in new:
+        try:
+            record(commit)
+        except (RuntimeError, subprocess.CalledProcessError) as problem:
+            failed += 1
+            # GitHub shows this on the run's page.
+            print(f"::warning::could not count {commit}: {reason(str(problem))}")
+    # An old commit may not build, but something should have.
+    if new and failed == len(new):
+        raise SystemExit("counted nothing")
 
 
 if __name__ == "__main__":
