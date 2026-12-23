@@ -36,10 +36,7 @@ There are no loops, macros, traits or inheritance: [what to write instead](https
 With Rust installed:
 
 ```sh
-git clone https://github.com/faun-lang/faun
-cd faun
-cargo install --locked --path crates/cli
-faun run examples/hello.fn
+cargo install --locked --git https://github.com/faun-lang/faun faun
 ```
 
 Faun is young and changes often. See [what it is good for today](https://github.com/faun-lang/faun#why-faun), and [what is missing](https://github.com/faun-lang/faun#why-not-faun).
