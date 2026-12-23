@@ -1,100 +1,12 @@
-/* The whole site's look, after the benchmarks' site: one column, a plain sans
-   for reading, and the monospace for figures and code. `faun docs` gives the
-   standard library's pages the same colours and choice of theme. */
+/* What is this site's alone. The rest is in base.css, from the benchmarks'
+   site. */
 
-@font-face { font-family: "iA Writer Mono"; font-weight: 400; font-display: swap; src: url(fonts/iAWriterMonoS-Regular.woff2) format("woff2"); }
-@font-face { font-family: "iA Writer Mono"; font-weight: 700; font-display: swap; src: url(fonts/iAWriterMonoS-Bold.woff2) format("woff2"); }
-
-:root {
-  color-scheme: light dark;
-  --paper: light-dark(#fdfdfc, #161615);
-  --ink: light-dark(#171716, #d8d8d4);
-  --muted: light-dark(#686863, #a0a098);
-  --rule: light-dark(#e3e3df, #33332f);
-  --bar: light-dark(#358ee6, #4a9ef8);
-  --code-paper: light-dark(#f8f8f7, #1c1c1b);
-  --code-string: light-dark(#0a6640, #7cc99a);
-  --code-constant: light-dark(#9a3c00, #f0a070);
-  --code-keyword: light-dark(#8a2386, #d99ae0);
-  --code-function: light-dark(#1f5fb0, #8bbcf2);
-  --code-type: light-dark(#755000, #d9bd6a);
-  --code-property: light-dark(#1b6a78, #7fd0dc);
-  --mono: "iA Writer Mono", ui-monospace, Menlo, Consolas, monospace;
-}
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
-* { box-sizing: border-box; }
-html { scroll-padding-top: 1rem; }
-body {
-  max-width: 50rem; margin: 0 auto; padding: 0.75rem 1.25rem 4rem;
-  background: var(--paper); color: var(--ink);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-}
-a { color: inherit; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-a:hover { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; border-radius: 2px; }
-
-.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--rule); }
-.masthead a { padding: 0.5rem 0; text-decoration: none; }
-.masthead > a { font-weight: 700; }
-.masthead nav { display: flex; align-items: center; gap: 1.25rem; color: var(--muted); }
-.masthead :is(a:hover, [aria-current], button:hover) { color: var(--ink); }
-/* The theme: an icon for the one in force, system, light or dark. */
-.theme { margin: 0 -0.5rem; padding: 0.5rem; border: 0; background: none; color: inherit; cursor: pointer; }
-.theme svg { display: none; width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; }
-.theme[data-theme="system"] .for-system, .theme[data-theme="light"] .for-light, .theme[data-theme="dark"] .for-dark { display: block; }
-
-h1 { margin: 2rem 0 0.5rem; font-size: 1.75rem; line-height: 1.25; }
-h2 { margin: 3rem 0 0.5rem; font-size: 1.3rem; }
-h3 { margin: 2.5rem 0 0.25rem; font-size: 1.05rem; }
-:is(h1, h2) small { color: var(--muted); font-size: 1rem; font-weight: 400; }
 h2 + article h3 { margin-top: 1rem; }
 h3 a { text-decoration: none; }
 h3 a:hover { text-decoration: underline; }
-p { margin: 0 0 1rem; }
-.note, .key, footer { color: var(--muted); font-size: 0.875rem; }
-code { overflow-wrap: anywhere; font: 0.9em var(--mono); font-variant-ligatures: none; }
-summary { cursor: pointer; padding: 0.35rem 0; }
-footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 
 /* Links that stand by themselves, each with room for a finger. */
 .links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-bottom: 1.5rem; }
 .links a, .facts dt a { padding: 0.35rem 0; }
-
-/* What a thing is called, and what there is to say of it. */
-.facts, main > dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 0.5rem 1.5rem; margin: 1rem 0; }
-:is(.facts, main > dl) dt { color: var(--muted); }
-:is(.facts, main > dl) dd { margin: 0; }
 .facts dd { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .facts dd a { padding: 0.15rem 0; }
-
-/* Code sits in a frame of its own and scrolls inside it, under a line that
-   says what it is. */
-pre { margin: 0; padding: 0.75rem 1rem; overflow-x: auto; font: 0.8125rem/1.6 var(--mono); font-variant-ligatures: none; }
-pre code { overflow-wrap: normal; font: inherit; }
-.code, main > pre { margin: 1rem 0; border: 1px solid var(--rule); border-radius: 8px; background: var(--code-paper); }
-.code { overflow: hidden; }
-.code figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.25rem; padding: 0 1rem; border-bottom: 1px solid var(--rule); background: var(--paper); color: var(--muted); font-size: 0.8125rem; }
-.code figcaption :is(a, span) { padding: 0.5rem 0; }
-.code pre:focus-visible { outline-offset: -2px; border-radius: 0 0 8px 8px; }
-article pre { max-height: 40rem; }
-pre .comment { color: var(--muted); }
-pre .string { color: var(--code-string); }
-pre .constant { color: var(--code-constant); }
-pre .keyword { color: var(--code-keyword); }
-pre .function { color: var(--code-function); }
-pre .type { color: var(--code-type); }
-pre .property { color: var(--code-property); }
-pre :is(.operator, .punctuation) { color: var(--muted); }
-
-@media (width < 48rem) {
-  body { padding: 0.5rem 1rem 3rem; }
-  h1 small { display: block; line-height: 1.5; }
-  pre { padding: 0.75rem; font-size: 0.75rem; }
-  .code figcaption { padding: 0 0.75rem; }
-  article pre { max-height: none; }
-}
-@media (width < 26rem) {
-  .masthead { gap: 0 0.75rem; }
-  .masthead nav { gap: 0.9rem; font-size: 0.9375rem; }
-}

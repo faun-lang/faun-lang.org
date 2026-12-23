@@ -18,7 +18,7 @@
     {{ example.summary | markdown | safe }}
     {% set about = example.lines ~ ' lines · <a href="' ~ example.compare ~ '">in other languages</a>' -%}
     {{ macros::code(name=example.id ~ ".fn", label=example.title ~ " in Faun", html=example.html, source=example.source, about=about) }}
-    <details class="note">
+    <details>
       <summary>Specification</summary>
       {{ example.specification | markdown | safe }}
     </details>

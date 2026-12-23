@@ -6,7 +6,8 @@
 Writes data.json: the home page's samples, from Faun's examples, and the
 examples, from the everyday programs of faun-lang/benchmarks. The benchmarks'
 scripts read their programs and colour the source.
-Links static/std to the standard library's pages, which flake.nix builds."""
+Links static to the look the site shares with the benchmarks' and, as std, to
+the standard library's pages, which flake.nix builds."""
 
 import json
 import os
@@ -100,9 +101,13 @@ def main():
         "examples": examples(),
     }
     (SITE / "data.json").write_text(json.dumps(data, indent=1) + "\n")
-    pages = SITE / "static/std"
-    pages.unlink(missing_ok=True)
-    pages.symlink_to(os.environ["STD_DOCS"])
+    shared = BENCHMARKS / "site/static"
+    links = {name: shared / name for name in ("base.css", "theme.js", "fonts")}
+    links["std"] = os.environ["STD_DOCS"]
+    for name, target in links.items():
+        link = SITE / "static" / name
+        link.unlink(missing_ok=True)
+        link.symlink_to(target)
 
 
 if __name__ == "__main__":

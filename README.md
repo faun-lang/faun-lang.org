@@ -6,6 +6,7 @@ What it shows is made elsewhere, and pinned in [`flake.lock`](flake.lock):
 
 - **The standard library's pages** are written by `faun docs`, from the compiler and the `std` of one revision of [Faun](https://github.com/faun-lang/faun). `nix build .#std-docs` builds them alone.
 - **The examples** are the everyday programs of [the benchmarks](https://github.com/faun-lang/benchmarks), and the home page's are Faun's own.
+- **The look** shared with the benchmarks' site is [its `base.css`](https://github.com/faun-lang/benchmarks/blob/main/site/static/base.css), with the fonts and `theme.js` beside it. [`site.css`](static/site.css) has the rest.
 
 ## Building
 
@@ -27,4 +28,4 @@ $ just faun=../faun serve
 
 ## License
 
-The font is under [its own license](static/fonts/LICENSE.md). Everything else is under [this one](LICENSE).
+The font is under [its own license](https://github.com/faun-lang/benchmarks/blob/main/site/static/fonts/LICENSE.md). Everything else is under [this one](LICENSE).

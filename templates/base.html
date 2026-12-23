@@ -8,8 +8,9 @@
     <title>{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}</title>
     <meta name="description" content="{{ config.description }}">
     <link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ get_url(path='base.css', cachebust=true) }}">
     <link rel="stylesheet" href="{{ get_url(path='site.css', cachebust=true) }}">
-    <script src="{{ get_url(path='theme.js', cachebust=true) }}"></script>
+    <script src="{{ get_url(path='theme.js', cachebust=true) }}" data-key="faun:theme"></script>
   </head>
   <body>
     <header class="masthead">
@@ -18,11 +19,6 @@
         <a href="{{ get_url(path='@/examples.md') }}"{% if path == "/examples/" %} aria-current="page"{% endif %}>examples</a>
         <a href="{{ get_url(path='std', trailing_slash=true) }}" title="The standard library">std</a>
         <a href="{{ data.repository }}">github</a>
-        <button type="button" class="theme" hidden>
-          <svg class="for-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
-          <svg class="for-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
-          <svg class="for-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
-        </button>
       </nav>
     </header>
     <main>{% block content %}{% endblock %}</main>

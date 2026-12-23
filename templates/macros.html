@@ -1,7 +1,7 @@
 {# Code in a frame, under its name and what there is to say of it. #}
 {% macro code(name, label, html, source, about="") %}
 <figure class="code">
-  <figcaption><a href="{{ source }}">{{ name }}</a>{% if about %}<span>{{ about | safe }}</span>{% endif %}</figcaption>
+  <figcaption><a href="{{ source }}" title="On GitHub">{{ name }}</a>{% if about %}<span>{{ about | safe }}</span>{% endif %}</figcaption>
   <pre tabindex="0" aria-label="{{ label }}"><code>{{ html | safe }}</code></pre>
 </figure>
 {% endmacro %}
