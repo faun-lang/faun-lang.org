@@ -7,6 +7,7 @@ __pycache__/
 # What build.py gives Zola, and the site.
 /data.json
 /static/base.css
+/static/faun.wasm.gz
 /static/fonts
 /static/std
 /static/theme.js

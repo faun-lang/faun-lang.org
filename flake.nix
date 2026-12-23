@@ -71,6 +71,7 @@
             FAUN = faun;
             FAUN_REVISION = revision;
             STD_DOCS = self.packages.${system}.std-docs;
+            PLAYGROUND = faun.packages.${system}.playground;
           };
         }
       );

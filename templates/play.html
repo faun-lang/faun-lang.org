@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ page.title }}</h1>
+<noscript><p>The playground needs JavaScript, which is off. You can <a href="{{ get_url(path='@/_index.md') }}#install">install Faun</a> instead.</p></noscript>
+<form id="play" autocomplete="off" data-worker="{{ get_url(path='play-worker.js', cachebust=true) }}" data-compiler="{{ get_url(path='faun.wasm.gz', cachebust=true) }}">
+  <figure class="code editor">
+    <figcaption>
+      <select name="examples" aria-label="Examples">
+        <option selected disabled hidden>Examples</option>
+        {% for example in data.playground.menu -%}
+        <option value="{{ example.link }}">{{ example.name }}</option>
+        {% endfor %}
+      </select>
+      <span>
+        <button value="run" title="Ctrl+Enter">Run</button>
+        <button value="test" title="Check each `expect`">Test</button>
+        <button type="button" name="share">Share</button>
+      </span>
+    </figcaption>
+    <div>
+      <pre aria-hidden="true"><code></code></pre>
+      <textarea name="source" aria-label="Program" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off">
+{{ data.playground.source }}</textarea>
+    </div>
+  </figure>
+  <details{% if data.playground.input %} open{% endif %}>
+    <summary>Input</summary>
+    <div>
+      <label>Arguments <input name="args" spellcheck="false" autocapitalize="off" autocorrect="off"></label>
+      <label>Standard input <textarea name="input" rows="3" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off">
+{{ data.playground.input }}</textarea></label>
+    </div>
+  </details>
+  <figure class="code output">
+    <figcaption>Output <progress hidden></progress><span role="status"></span><button type="button" name="stop" hidden>Stop</button></figcaption>
+    <pre tabindex="0" aria-label="Output"></pre>
+  </figure>
+</form>
+<script src="{{ get_url(path='play.js', cachebust=true) }}" type="module"></script>
+{% endblock %}

@@ -1,0 +1,22 @@
+# Total the orders on standard input, such as "3 apples".
+
+price : Str -> Result(Nat, [UnknownItem(Str)])
+price("apples") -> Ok(50)
+price("bananas") -> Ok(80)
+price(item) -> Error(UnknownItem(item))
+
+# `_` is inferred: each way that a step can fail.
+cost : Str -> Result(Nat, _)
+cost(order) -> (
+  order.split(" ") is [count, item] else return Error(NotAnOrder)
+  Ok(Nat.from_str(count)? * price(item)?)
+)
+
+expect cost("3 apples") == Ok(150)
+expect cost("3 pears") == Error(UnknownItem("pears"))
+
+total : {stdin: List(U8), *} -> Result(Nat, _)
+total({stdin, *}) -> Ok(Str.from_utf8(stdin)?.lines().try_map(cost)?.sum())
+
+# Only `main!` is passed the host, so nothing above can read a file.
+main!(host) -> host.try_run_stdin!(total)

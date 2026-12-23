@@ -10,3 +10,49 @@ h3 a:hover { text-decoration: underline; }
 .links a, .facts dt a { padding: 0.35rem 0; }
 .facts dd { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .facts dd a { padding: 0.15rem 0; }
+
+/* On a phone the masthead stays one line, and a frame's caption too. */
+@media (width < 48rem) {
+  .masthead nav { gap: 1rem; }
+  .lines { display: none; }
+}
+
+/* The playground: the program beside what it prints, as tall as the window, or
+   one above the other. The editor is a text area, whose text is transparent,
+   over a copy of the text in colour. */
+body:has(#play) { max-width: 96rem; }
+#play { display: grid; grid-template: minmax(0, 1fr) auto / repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; height: calc(100svh - 11rem); min-height: 24rem; margin: 1rem 0; }
+body:has(#play) footer { margin-top: 1rem; }
+#play .code { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+#play .code > :not(figcaption) { flex: 1; max-height: none; overflow: auto; }
+#play .code figcaption { align-items: center; }
+#play .output { grid-area: 1 / 2 / 3; }
+#play figcaption span { display: flex; gap: 1.25rem; }
+#play figcaption [role="status"] { flex: 1; justify-content: end; }
+#play figcaption button { min-height: 2.5rem; }
+#play figcaption :is(button:hover, select:hover, [value="run"], [name="stop"]) { color: var(--ink); }
+#play [value="run"], #play .bold { font-weight: 700; }
+#play progress { flex: 0 1 6rem; min-width: 0; }
+.editor > div { display: grid; }
+.editor > div > * { grid-area: 1 / 1; min-width: 100%; min-height: 100%; margin: 0; padding: 0.75rem 1rem; border: 0; overflow: hidden; font: 0.8125rem/1.6 var(--mono); font-variant-ligatures: none; white-space: pre; }
+.editor > div > pre { width: max-content; max-height: none; }
+.editor textarea { width: 100%; background: none; color: transparent; caret-color: var(--ink); resize: none; }
+#play select { field-sizing: content; height: 2.5rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+#play select option { background: var(--paper); color: var(--ink); }
+#play details { margin-top: 0; }
+#play details > div { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; }
+#play label { color: var(--muted); font-size: 0.8125rem; }
+#play label > * { display: block; width: 100%; margin-top: 0.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--code-paper); color: var(--ink); font: 0.8125rem/1.6 var(--mono); resize: vertical; }
+
+@media (width < 48rem) {
+  #play { grid-template: auto / minmax(0, 1fr); gap: 1rem; height: auto; }
+  #play .code { margin-inline: calc(-1 * var(--gutter)); }
+  #play .output { grid-area: auto; min-height: 12rem; }
+  .editor > div { min-height: 12rem; max-height: 55svh; }
+  .editor > div > *, #play label > * { font-size: 0.6875rem; }
+  .editor > div > * { padding: 0.625rem var(--gutter); }
+}
+
+@media (scripting: none) {
+  #play { display: none; }
+}
