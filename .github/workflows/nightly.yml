@@ -1,0 +1,55 @@
+# Moves the site to the newest Faun and benchmarks each night, counts what a
+# new compiler does, and publishes. It only counts, so a shared machine will
+# do. Run by hand, it counts the commits it is given, such as older ones.
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+    inputs:
+      commits:
+        description: Full hashes of Faun commits to count, apart by spaces
+        default: ""
+
+permissions:
+  contents: write
+  # To start the Site workflow, which a push from here does not.
+  actions: write
+
+# Two at once would race to push.
+concurrency:
+  group: nightly
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v31
+      - run: nix flake update faun benchmarks
+      # The script refuses what is not a full hash.
+      - name: Count each compiler not counted yet
+        env:
+          COMMITS: ${{ inputs.commits }}
+        run: |
+          read -ra commits <<< "$COMMITS"
+          nix develop --command python3 -B history.py "${commits[@]}"
+      # Nothing is pushed that the site can't be built from.
+      - run: nix develop --command just site
+      - name: Keep the pins and the counts, and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add flake.lock counts
+          if git diff --cached --quiet; then
+            echo "nothing new"
+            exit
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Move to the newest Faun and benchmarks"
+          git pull --rebase
+          git push
+          gh workflow run site.yml
