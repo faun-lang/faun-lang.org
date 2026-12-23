@@ -1,12 +1,17 @@
 {% extends "base.html" %}
+{% import "macros.html" as macros %}
 {% block title %}{{ config.title }}{% endblock %}
 {% block content %}
-<main class="text">
-  <h1>Faun</h1>
-  {{ section.content | safe }}
-  {% for sample in data.samples %}
-  <pre class="faun" tabindex="0" aria-label="{{ sample.name }}"><code>{{ sample.html | safe }}</code></pre>
-  <p class="muted"><a href="{{ sample.source }}">{{ sample.name }}</a></p>
-  {% endfor %}
-</main>
+<h1>Faun <small>an experimental, compiled functional language</small></h1>
+<p>{{ section.description }}</p>
+<p class="links">
+  <a href="{{ data.repository }}/blob/main/docs/README.md">Language reference</a>
+  <a href="{{ get_url(path='std', trailing_slash=true) }}">Standard library</a>
+  <a href="{{ get_url(path='@/examples.md') }}">Examples</a>
+  <a href="{{ data.benchmarks }}/">Benchmarks</a>
+</p>
+{% for sample in data.samples -%}
+{{ macros::code(name=sample.name, label=sample.name, html=sample.html, source=sample.source) }}
+{% endfor %}
+{{ section.content | safe }}
 {% endblock %}

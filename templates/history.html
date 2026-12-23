@@ -1,73 +1,43 @@
 {% extends "base.html" %}
 {% import "macros.html" as macros %}
+{% block script %}<script src="{{ get_url(path='history.js', cachebust=true) }}" defer></script>{% endblock %}
 {% block content %}
 {% set history = data.history %}
-<main>
-<div class="text">
-  <h1>History</h1>
-  {% if not history -%}
-  <p>This will show how Faun changes over time, once two of its compilers have been counted.</p>
-  {%- else -%}
-  <p>
-    How Faun has changed since {{ history.first }}, over {{ history.compilers }} of its
-    compilers. Lower is better, and each dot is a commit.
-  </p>
-  {%- endif %}
-  <p>
-    A time would have to come from one quiet machine, and that machine would have to be
-    kept, so this counts instead: the instructions of each program and of the compiler, as
-    <a href="https://valgrind.org/">Valgrind</a> counts them, which are the same on any
-    machine however busy; memory, the median peak of five runs, compared only between
-    compilers counted on the same kind of machine; and the size of the program. Fewer
-    instructions is usually faster, but not always.
-    <a href="{{ data.benchmarks }}/">The benchmarks</a> have times.
-  </p>
-  <p class="muted">
-    The programs are the everyday programs and the benchmarks game's, at their small sizes.
-    Each night that Faun has changed, GitHub counts its newest commit, and
-    <a href="{{ data.repository }}/tree/history">keeps the counts</a>. A program is compared
-    with itself only while its source and size stay the same, so adding or rewriting one
-    moves no line but its own.
-  </p>
-</div>
-
-{% if history %}
-<fieldset class="choices">
+<h1>{{ page.title }} <small>what each compiler does, lower is better</small></h1>
+<fieldset class="picks">
   <legend>Show</legend>
   {% for measure in history.measures -%}
-  <label><input type="radio" name="measure" id="measure-{{ measure.id }}"{% if loop.first %} checked{% endif %}>{{ measure.label | lower }}</label>
+  <label><input type="radio" name="measure" id="measure-{{ measure.id }}"{% if loop.first %} checked{% endif %}>{{ measure.label }}</label>
   {% endfor %}
 </fieldset>
+<details class="key">
+  <summary>What is counted</summary>
+  {{ page.content | safe }}
+</details>
 
 {% for measure in history.measures %}
-<section class="measure" data-measure="{{ measure.id }}" aria-label="{{ measure.label }}">
-  <h2>{{ measure.label }}: {{ measure.change }}</h2>
-  <p class="muted">{{ measure.meaning }} All the programs together, since {{ history.first }}.</p>
+<section class="measure" id="{{ measure.id }}" aria-label="{{ measure.label }}">
+  <h2>All programs <small>{{ measure.change }} since {{ history.first }}</small></h2>
+  <p class="note">{{ measure.meaning }}</p>
   <div class="overall">
-    {{ macros::line(found=measure.overall, label=measure.label ~ ": " ~ measure.change ~ " since " ~ history.first) }}
-    <p class="muted ends"><span>{{ history.first }}</span><span>{{ history.last }}</span></p>
+    {{ macros::line(found=measure.overall, label=measure.label ~ ", as a multiple of the first compiler's") }}
+    <p class="ends"><span>{{ history.first }}</span><span>{{ history.last }}</span></p>
   </div>
-
-  <h2>By program</h2>
-  <p class="muted">The largest changes are first. A line starts where its program was last rewritten{% if measure.id is containing("memory") %}, or counted on another kind of machine{% endif %}.</p>
-  <div class="charts">
-    {% for found in measure.programs %}
-    <div>
-      <h3><a href="{{ data.benchmarks }}/{{ found.program }}/">{{ found.title }}</a></h3>
-      <p class="muted">{{ found.now }}{% if found.unit %} {{ found.unit }}{% endif %}, {{ found.change }}</p>
-      {{ macros::line(found=found, label=found.title ~ ": " ~ found.change ~ " since " ~ found.since) }}
-    </div>
-    {% endfor %}
-  </div>
+  <table class="programs">
+    <thead><tr><th scope="col">Program</th><th scope="col" class="figure">Now</th><th scope="col" class="figure">Change</th><th scope="col" class="trend"></th></tr></thead>
+    <tbody>
+      {% for found in measure.programs -%}
+      <tr><th scope="row"><a href="{{ data.benchmarks }}/programs/{{ found.program }}/">{{ found.title }}</a></th><td class="figure">{{ found.now }}</td><td class="figure {{ found.shade }}" title="Since {{ found.since }}">{{ found.change }}</td><td class="trend">{% if found.points | length > 1 %}{{ macros::line(found=found, label=found.title) }}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </section>
 {% endfor %}
 {% if history.failed %}
 <h2>Not counted</h2>
-<p>The newest Faun could not build or run these, or they printed the wrong answer.</p>
+<p>The newest compiler could not build these, or they printed the wrong output.</p>
 <ul>
   {% for found in history.failed %}<li>{{ found.title }}: {{ found.why }}</li>{% endfor %}
 </ul>
 {% endif %}
-{% endif %}
-</main>
 {% endblock %}

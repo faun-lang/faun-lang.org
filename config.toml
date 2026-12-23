@@ -1,5 +1,5 @@
 # The address GitHub Pages serves the site at. The Site workflow builds with
-# the one Pages reports, which is the custom domain once there is one.
+# the one Pages reports.
 base_url = "https://faun-lang.org"
 title = "Faun"
 description = "An experimental, compiled functional language."
@@ -7,5 +7,6 @@ default_language = "en"
 compile_sass = false
 build_search_index = false
 
-[link_checker]
-internal_level = "error"
+[markdown]
+smart_punctuation = true
+definition_list = true

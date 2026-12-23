@@ -7,16 +7,16 @@ from statistics import geometric_mean
 from bench import SIZE, Column
 from history import MEASURES, entries
 
-COUNT = [("", 1), ("thousand", 1e3), ("million", 1e6), ("billion", 1e9)]
+COUNT = [("", 1), ("k", 1e3), ("M", 1e6), ("G", 1e9)]
 
 # Each measure's name on the page, what it is, and the units it can be in.
 NAMES = {
-    "instructions": ("Instructions run", "What the programs do when they run.", COUNT),
+    "instructions": ("Instructions", "How many instructions the programs run.", COUNT),
     "memory": ("Memory", "The most the programs hold at once.", SIZE),
     "binary": ("Binary size", "How large the programs are.", SIZE),
     "compile_instructions": (
         "Instructions to compile",
-        "What the compiler does to build them.",
+        "How many instructions the compiler runs to build them.",
         COUNT,
     ),
     "compile_memory": (
@@ -27,7 +27,9 @@ NAMES = {
 }
 
 WIDTH, HEIGHT = 1000, 100
-
+# Where a multiple of the first count starts each step of shading, away from it
+# either way: a quarter again, twice, four times, as in the benchmarks.
+SHADES = (1.25, 2, 4)
 
 # What depends on the kind of machine as well as on the compiler.
 BY_MACHINE = {"memory", "compile_memory"}
@@ -62,8 +64,24 @@ def index(compilers, measure):
 def change(ratio):
     """A ratio as how much less or more it is."""
     if abs(ratio - 1) < 0.0005:
-        return "no change"
-    return f"{abs(ratio - 1):.1%} {'less' if ratio < 1 else 'more'}"
+        return "0%"
+    return f"{'−' if ratio < 1 else '+'}{abs(ratio - 1):.1%}"
+
+
+def shade(ratio):
+    """The class of a change's colour, blue for less and red for more."""
+    step = sum(max(ratio, 1 / ratio) >= at for at in SHADES)
+    return f"{'b' if ratio < 1 else 'w'}{step}" if step else ""
+
+
+def ticks(values):
+    """The levels marked beside a line that starts at 1, from zero up."""
+    most = max(values)
+    step = 0.25 if most < 1.5 else 0.5 if most < 3 else 1
+    return [
+        {"at": round(100 * (1 - level * step / most), 2), "text": f"{level * step:g}"}
+        for level in range(int(most / step) + 1)
+    ]
 
 
 def line(compilers, values, write):
@@ -105,12 +123,16 @@ def program_line(compilers, program, measure, units):
         entry["programs"][program][measure] for entry in compilers[start:]
     ]
     column = Column(units, values)
+
+    def write(value):
+        return f"{column.write(value)} {column.unit}".strip()
+
     ratio = values[-1] / values[start]
     return {
-        **line(compilers, values, column.write),
-        "unit": column.unit,
-        "now": column.write(values[-1]),
-        "change": change(ratio),
+        **line(compilers, values, write),
+        "now": write(values[-1]),
+        "change": change(ratio) if start < len(compilers) - 1 else "–",
+        "shade": shade(ratio),
         "ratio": ratio,
         "since": compilers[start]["date"][:10],
     }
@@ -118,10 +140,8 @@ def program_line(compilers, program, measure, units):
 
 def history(titles):
     """The history page: every measure over time, for all the programs together
-    and for each. None until there are two compilers to compare."""
+    and for each."""
     compilers = entries()
-    if len(compilers) < 2:
-        return None
     measures = []
     for measure in MEASURES:
         label, meaning, units = NAMES[measure]
@@ -138,7 +158,10 @@ def history(titles):
                 "label": label,
                 "meaning": meaning,
                 "change": change(overall[-1]),
-                "overall": line(compilers, overall, lambda value: f"{value:.3f}"),
+                "overall": {
+                    **line(compilers, overall, lambda value: f"{value:.3f}"),
+                    "ticks": ticks(overall),
+                },
                 # The largest changes first, whichever way they went.
                 "programs": sorted(
                     programs, key=lambda found: -max(found["ratio"], 1 / found["ratio"])
@@ -148,7 +171,6 @@ def history(titles):
     return {
         "first": compilers[0]["date"][:10],
         "last": compilers[-1]["date"][:10],
-        "compilers": len(compilers),
         "measures": measures,
         "failed": [
             {"title": titles[program], "why": why}

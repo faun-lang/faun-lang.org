@@ -39,7 +39,7 @@ def title_and_body(text):
 
 def examples():
     """The everyday programs, by the pattern each does first: each one's
-    README and Faun source."""
+    summary, specification and Faun source."""
     faun = LANGUAGES["faun"]
     groups = {pattern: [] for pattern in PATTERNS}
     for name, spec in PROGRAMS.items():
@@ -59,11 +59,13 @@ def examples():
             lambda m: f"{m[1]}{BENCHMARKS_REPOSITORY}/blob/main/{at}/{m[2]}{m[3]}",
             readme,
         )
+        summary, _, specification = readme.partition("\n\n")
         groups[spec["patterns"][0]].append(
             {
                 "id": name,
                 "title": title,
-                "readme": readme,
+                "summary": summary,
+                "specification": specification,
                 "lines": lines_of_code(source, faun["comment"]),
                 "html": highlighted(shown, "faun"),
                 "source": f"{BENCHMARKS_REPOSITORY}/blob/main/{at}/{faun['source']}",
@@ -99,6 +101,7 @@ def main():
     }
     data = {
         "repository": REPOSITORY,
+        "revision": REVISION,
         "benchmarks": BENCHMARKS_SITE,
         "samples": samples(),
         "examples": examples(),

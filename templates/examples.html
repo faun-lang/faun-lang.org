@@ -1,33 +1,29 @@
 {% extends "base.html" %}
+{% import "macros.html" as macros %}
 {% block content %}
-<main class="text">
-  <h1>Examples</h1>
-  <p>
-    Small programs of the everyday kind, grouped by the kind of work each
-    does most. Each is also written in C, Rust and Go and measured beside them in <a href="{{ data.benchmarks }}/">the benchmarks</a>,
-    where it is kept.
-  </p>
-  <nav class="contents" aria-label="Examples">
-    {% for topic in data.examples %}
-    <p><strong>{{ topic.name }}:</strong>
-      {% for example in topic.programs %}<a href="#{{ example.id }}">{{ example.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
-    {% endfor %}
-  </nav>
-  {% for topic in data.examples %}
-  <section id="{{ topic.id }}">
-    <h2 class="topic">{{ topic.name }}</h2>
-    {% for example in topic.programs %}
-    <article id="{{ example.id }}">
-      <h3><a href="#{{ example.id }}">{{ example.title }}</a></h3>
-      {{ example.readme | markdown | safe }}
-      <pre class="faun" tabindex="0" aria-label="{{ example.title }} in Faun"><code>{{ example.html | safe }}</code></pre>
-      <p class="muted">
-        {{ example.lines }} lines of code.
-        <a href="{{ example.compare }}">The same in C, Rust and Go, and what each takes to run</a>.
-      </p>
-    </article>
-    {% endfor %}
-  </section>
+<h1>{{ page.title }}</h1>
+{{ page.content | safe }}
+<dl class="facts">
+  {% for topic in data.examples -%}
+  <dt><a href="#{{ topic.id }}">{{ topic.name }}</a></dt>
+  <dd>{% for example in topic.programs %}<a href="#{{ example.id }}">{{ example.title }}</a> {% endfor %}</dd>
   {% endfor %}
-</main>
+</dl>
+{% for topic in data.examples %}
+<section id="{{ topic.id }}">
+  <h2>{{ topic.name }}</h2>
+  {% for example in topic.programs %}
+  <article id="{{ example.id }}">
+    <h3><a href="#{{ example.id }}">{{ example.title }}</a></h3>
+    {{ example.summary | markdown | safe }}
+    {% set about = example.lines ~ ' lines · <a href="' ~ example.compare ~ '">in other languages</a>' -%}
+    {{ macros::code(name=example.id ~ ".fn", label=example.title ~ " in Faun", html=example.html, source=example.source, about=about) }}
+    <details class="note">
+      <summary>Specification</summary>
+      {{ example.specification | markdown | safe }}
+    </details>
+  </article>
+  {% endfor %}
+</section>
+{% endfor %}
 {% endblock %}
