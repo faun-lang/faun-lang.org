@@ -3,8 +3,9 @@
 
     build.py
 
-Writes data.json: the home page's samples, from Faun's examples, and the
-examples, from the everyday programs of faun-lang/benchmarks. The benchmarks'
+Writes data.json: the home page's samples, from Faun's examples, the
+examples, from the everyday programs of faun-lang/benchmarks, the code in the
+tutorial and the specification, which it compiles and tests, and the grammar. The benchmarks'
 scripts read their programs and colour the source.
 Links static to the look the site shares with the benchmarks' and to what
 flake.nix builds: the standard library's pages, as library, those that lead to
@@ -14,10 +15,14 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import zlib
 from base64 import urlsafe_b64encode
+from concurrent.futures import ThreadPoolExecutor
+from html import escape
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from bench import LANGUAGES, PATTERNS, PROGRAMS, folder_of, lines_of_code, origin_of
 from bench import ROOT as BENCHMARKS
@@ -44,6 +49,17 @@ PLAYGROUND = {
     "orders": {"input": "3 apples\n2 bananas"},
     "guess": {},
 }
+# The pages whose code is compiled, and the fences they put it in:
+#   faun            a module, which passes `faun test` without a warning
+#   faun,more       lines that follow those of the module above
+#   faun,name.fn    a module that those after it can import, checked with them
+#   faun,rejected   a module, or with `more` lines after one, that the compiler
+#                   rejects; the page shows the message
+#   faun,fails      the same, with an expectation that fails
+#   console         commands, which find the module above as main.fn; the page
+#                   shows what they print
+GUIDES = ("tutorial", "spec")
+FENCE = re.compile(r"^```(faun|console)([a-z,.]*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 # How large an input the playground makes for a program.
 INPUT_SIZE = 20
 LINK = re.compile(r"(\]\()(?!https?:|#|mailto:)([^)\s]+)(\))")
@@ -137,6 +153,92 @@ def samples():
     return found
 
 
+def run(modules, *commands):
+    """What each shell command prints, and the last one's status, in a folder
+    with these modules by their files' names."""
+    printed = []
+    with TemporaryDirectory() as folder:
+        for name, source in modules.items():
+            (Path(folder) / name).write_text(source)
+        for command in commands:
+            ran = subprocess.run(
+                ["bash", "-c", command],
+                cwd=folder,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=60,
+            )
+            printed.append(ran.stdout.rstrip("\n"))
+    return printed, ran.returncode
+
+
+def checked(place, tags, modules):
+    """What a page shows of main.fn besides its code: the report where it is
+    to fail, or else a link that opens it in the playground, which holds one module."""
+    module = modules["main.fn"]
+    command = "check" if "rejected" in tags else "test"
+    [printed], status = run(modules, f"faun {command} main.fn")
+    if "rejected" in tags or "fails" in tags:
+        if not status:
+            raise SystemExit(f"{place}: this passes\n\n{module}")
+        return {"message": escape(printed, quote=False)}
+    if status or "warning: " in printed:
+        raise SystemExit(f"{place}: this does not pass\n\n{module}\n{printed}")
+    if any(f"import {Path(name).stem} " in module for name in modules):
+        return {}
+    return {"play": playground_link(module)}
+
+
+def session(text, modules):
+    """Shell commands, each with what it prints."""
+    commands = text.splitlines()
+    printed, _ = run(modules, *(command.removeprefix("$ ") for command in commands))
+    lines = []
+    for command, output in zip(commands, printed):
+        lines += [f"<b>{escape(command, quote=False)}</b>", escape(output, quote=False)]
+    return {"html": "\n".join(filter(None, lines))}
+
+
+def guides():
+    """The blocks of code in the tutorial and the specification: each as Zola
+    writes it, and what the page shows in its place."""
+    work = []
+    with ThreadPoolExecutor() as pool:
+        for name in GUIDES:
+            text = (SITE / "content" / f"{name}.md").read_text()
+            modules = {"main.fn": ""}
+            for fence in FENCE.finditer(text):
+                language, tags, code = fence[1], fence[2].split(","), fence[3]
+                shown = escape(code).replace("&#x27;", "&#39;")
+                block = {"written": f'<pre><code data-lang="{language}">{shown}</code></pre>'}
+                if language == "console":
+                    work.append((block, pool.submit(session, code, modules)))
+                    continue
+                block["html"] = highlighted(code, "faun")
+                file = next((tag for tag in tags if tag.endswith(".fn")), None)
+                if file:
+                    modules = modules | {file: code}
+                    block["name"] = file
+                    work.append((block, pool.submit(dict)))
+                    continue
+                before = modules["main.fn"] if "more" in tags else ""
+                these = modules | {"main.fn": f"{before}\n{code}" if before else code}
+                place = f"{name}.md:{text.count(chr(10), 0, fence.start()) + 1}"
+                work.append((block, pool.submit(checked, place, tags, these)))
+                if not {"rejected", "fails"} & set(tags):
+                    modules = these
+        return [block | shown.result() for block, shown in work]
+
+
+def grammar():
+    """The productions of Faun's grammar, without the comments, which are for
+    those who change the parser."""
+    text = (FAUN / "src/syntax/src/grammar.ebnf").read_text()
+    text = re.sub(r"\(\*.*?\*\)\n?", "", text, flags=re.DOTALL)
+    return escape(re.sub(r"\n{2,}", "\n\n", text).strip(), quote=False)
+
+
 def playground():
     """The program the playground opens with, and those above its editor."""
     places = (
@@ -171,6 +273,8 @@ def main():
         "benchmarks": BENCHMARKS_SITE,
         "samples": samples(),
         "examples": examples(),
+        "guides": guides(),
+        "grammar": grammar(),
         "playground": playground(),
     }
     (SITE / "data.json").write_text(json.dumps(data, indent=1) + "\n")

@@ -31,30 +31,25 @@
       # A checkout with uncommitted changes has no revision to link to.
       revision = faun.rev or "main";
       home = "https://faun-lang.org/";
+      # A compiler's tests are its own repo's to run.
+      compiler = system: faun.packages.${system}.default.overrideAttrs { doCheck = false; };
     in
     {
       # The standard library's pages, as its own compiler writes them.
-      packages = forAllSystems (
-        system:
-        let
-          # A compiler's tests are its own repo's to run.
-          compiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
-        in
-        {
-          library-docs = nixpkgs.legacyPackages.${system}.runCommand "library-docs" { } ''
-            FAUN_LIBRARY=${faun}/library ${compiler}/bin/faun docs ${faun}/library/faun.fn -o $out/library \
-              --source-url https://github.com/faun-lang/faun/blob/${revision}/library --home-url ${home}
-            cd $out/library
-            # The link home keeps its name, and stays on whatever serves the site.
-            find . -name '*.html' -exec sed -i 's|href="${home}"|href="/"|' {} +
-            # The pages were once at `/std/`, where each address leads to its new one.
-            find . -name '*.html' -printf '%P\n' | while read -r page; do
-              mkdir -p "$(dirname "$out/std/$page")"
-              substitute ${./moved.html} "$out/std/$page" --replace-fail @page@ "/library/''${page%index.html}"
-            done
-          '';
-        }
-      );
+      packages = forAllSystems (system: {
+        library-docs = nixpkgs.legacyPackages.${system}.runCommand "library-docs" { } ''
+          FAUN_LIBRARY=${faun}/library ${compiler system}/bin/faun docs ${faun}/library/faun.fn -o $out/library \
+            --source-url https://github.com/faun-lang/faun/blob/${revision}/library --home-url ${home}
+          cd $out/library
+          # The link home keeps its name, and stays on whatever serves the site.
+          find . -name '*.html' -exec sed -i 's|href="${home}"|href="/"|' {} +
+          # The pages were once at `/std/`, where each address leads to its new one.
+          find . -name '*.html' -printf '%P\n' | while read -r page; do
+            mkdir -p "$(dirname "$out/std/$page")"
+            substitute ${./moved.html} "$out/std/$page" --replace-fail @page@ "/library/''${page%index.html}"
+          done
+        '';
+      });
 
       devShells = forAllSystems (
         system:
@@ -66,6 +61,7 @@
             packages = [
               zola.legacyPackages.${system}.zola
               (pkgs.python3.withPackages (python: [ python.tree-sitter ]))
+              (compiler system)
               pkgs.just
               pkgs.nixfmt
             ];

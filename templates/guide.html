@@ -1,0 +1,37 @@
+{# A long page beside its contents, whose code build.py has compiled. #}
+{% extends "base.html" %}
+{% import "macros.html" as macros %}
+{% block body %}
+<button type="button" class="menu" popovertarget="contents">Contents</button>
+<div class="guide{% if page.extra.numbered %} numbered{% endif %}">
+  <nav id="contents" aria-label="Contents" popover>
+    <a href="#">{{ page.title }}</a>
+    <ol>
+      {% for chapter in page.toc -%}
+      <li>
+        <a href="#{{ chapter.id }}">{{ chapter.title }}</a>
+        {% if chapter.children -%}
+        <ol>
+          {% for part in chapter.children -%}
+          <li><a href="#{{ part.id }}">{{ part.title }}</a></li>
+          {% endfor -%}
+        </ol>
+        {% endif -%}
+      </li>
+      {% endfor -%}
+    </ol>
+  </nav>
+  <main>
+    <h1>{{ page.title }}{% if page.description %} <small>{{ page.description }}</small>{% endif %}</h1>
+    {% set_global content = page.content -%}
+    {% for block in data.guides -%}
+    {% set_global content = content | replace(from=block.written, to=macros::block(block=block)) -%}
+    {% endfor -%}
+    {% if content is matching('<pre><code data-lang="(faun|console)"') -%}
+    {{ throw(message="A block of code on " ~ page.path ~ " is not as build.py expects Zola to write it") }}
+    {% endif -%}
+    {{ content | safe }}
+  </main>
+</div>
+<script src="{{ get_url(path='guide.js', cachebust=true) }}" type="module"></script>
+{% endblock %}
