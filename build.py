@@ -3,10 +3,11 @@
 
     build.py
 
-Writes data.json: the home page's samples, from Faun's examples, the
-examples, from the everyday programs of faun-lang/benchmarks, the code in the
-tutorial and the specification, which it compiles and tests, and the grammar. The benchmarks'
-scripts read their programs and colour the source.
+Writes data.json: the examples, from the everyday programs of
+faun-lang/benchmarks, and how the languages did on them, the code in the home
+page, the tutorial and the specification, which it compiles and tests, and the
+grammar. The benchmarks' scripts read their programs and results and colour the
+source.
 Links static to the look the site shares with the benchmarks' and to what
 flake.nix builds: the pages of the standard library, as library, and of the
 targets' hosts, as host, those that lead to the library's from their old
@@ -25,7 +26,8 @@ from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from bench import LANGUAGES, PATTERNS, PROGRAMS, folder_of, lines_of_code, origin_of
+from bench import BASELINE, LANGUAGES, PATTERNS, PROGRAMS, folder_of, kept, latest
+from bench import lines_of_code, middle, origin_of, programs_mean, published
 from bench import ROOT as BENCHMARKS
 from highlight import highlighted
 from inputs import GENERATORS
@@ -36,8 +38,15 @@ REVISION = os.environ["FAUN_REVISION"]
 REPOSITORY = "https://github.com/faun-lang/faun"
 BENCHMARKS_SITE = "https://faun-lang.github.io/benchmarks"
 BENCHMARKS_REPOSITORY = "https://github.com/faun-lang/benchmarks"
-# The examples the home page shows, whole and in this order.
-SAMPLES = ("greeting", "fizzbuzz")
+# The languages the home page compares, and by what: a heading, and where a
+# program's measures keep it.
+COMPARED = ("c", "faun", "rust", "zig", "cpp", "go")
+MEASURES = {
+    "Run time": lambda entry: middle(entry["run"], "wall_ns"),
+    "Lines of code": lambda entry: entry["source_lines"],
+    "Compile time": lambda entry: middle(entry["compile"], "wall_ns"),
+    "Binary size": lambda entry: entry["binary_bytes"],
+}
 # The programs above the playground's editor, from this site's samples, Faun's
 # examples or the benchmarks' programs, with the arguments and input of each.
 PLAYGROUND = {
@@ -59,7 +68,7 @@ PLAYGROUND = {
 #   faun,fails      the same, with an expectation that fails
 #   console         commands, which find the module above as main.fn; the page
 #                   shows what they print
-GUIDES = ("tutorial", "spec")
+GUIDES = ("_index", "tutorial", "spec")
 FENCE = re.compile(r"^```(faun|console)([a-z,.]*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 # How large an input the playground makes for a program.
 INPUT_SIZE = 20
@@ -138,20 +147,42 @@ def examples():
     ]
 
 
-def samples():
-    """The home page's programs."""
+def performance():
+    """For each measure, the languages' means as multiples of the baseline's,
+    and how long a bar each has, in hundredths of the longest."""
+    entries = {}
+    for entry in latest(published())["programs"]:
+        entries.setdefault(entry["program"], {})[entry["language"]] = entry
     found = []
-    for name in SAMPLES:
-        source = (FAUN / "examples" / f"{name}.fn").read_text()
+    for name, measure in MEASURES.items():
+        ratios = {
+            language: {
+                program: measure(measured[language]) / measure(measured[BASELINE])
+                for program, measured in entries.items()
+                if language in measured and BASELINE in measured
+            }
+            for language in COMPARED
+        }
+        means = {
+            language: programs_mean(by_program)
+            for language, by_program in kept(ratios, entries).items()
+        }
+        most = max(means.values())
         found.append(
             {
-                "name": f"{name}.fn",
-                "html": highlighted(source, "faun"),
-                "source": f"{REPOSITORY}/blob/{REVISION}/examples/{name}.fn",
-                "play": playground_link(source, **PLAYGROUND[name]),
+                "name": name,
+                "languages": [
+                    {
+                        "name": LANGUAGES[language]["name"],
+                        "faun": language == "faun",
+                        "mean": f"{mean:.2f}" if mean < 9.95 else f"{mean:.0f}",
+                        "bar": round(100 * mean / most, 1),
+                    }
+                    for language, mean in means.items()
+                ],
             }
         )
-    return found
+    return {"baseline": LANGUAGES[BASELINE]["name"], "measures": found}
 
 
 def run(modules, *commands):
@@ -202,8 +233,8 @@ def session(text, modules):
 
 
 def guides():
-    """The blocks of code in the tutorial and the specification: each as Zola
-    writes it, and what the page shows in its place."""
+    """The blocks of code in the pages: each as Zola writes it, and what the
+    page shows in its place."""
     work = []
     with ThreadPoolExecutor() as pool:
         for name in GUIDES:
@@ -272,7 +303,7 @@ def main():
         "repository": REPOSITORY,
         "revision": REVISION,
         "benchmarks": BENCHMARKS_SITE,
-        "samples": samples(),
+        "performance": performance(),
         "examples": examples(),
         "guides": guides(),
         "grammar": grammar(),

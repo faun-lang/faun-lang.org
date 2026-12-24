@@ -1,0 +1,11 @@
+{% set data = load_data(path="data.json") -%}
+<div class="measures">
+{% for measure in data.performance.measures -%}
+<table>
+<caption>{{ measure.name }}</caption>
+{% for language in measure.languages -%}
+<tr{% if language.faun %} class="faun"{% endif %}><th scope="row">{{ language.name }}</th><td><i style="width: {{ language.bar }}%"></i></td><td>{{ language.mean }}</td></tr>
+{% endfor -%}
+</table>
+{% endfor -%}
+</div>

@@ -5,11 +5,31 @@ h2 + article h3 { margin-top: 1rem; }
 :is(h2, h3) a { text-decoration: none; }
 :is(h2, h3) a:hover { text-decoration: underline; }
 
-/* Links that stand by themselves, each with room for a finger. */
-.links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-bottom: 1.5rem; }
-.links a, .facts dt a { padding: 0.35rem 0; }
+/* Links that stand by themselves have room for a finger. */
+.facts dt a { padding: 0.35rem 0; }
 .facts dd { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .facts dd a { padding: 0.15rem 0; }
+
+/* The home page: what Faun is, where to start, and how it compares, as a bar
+   for each language under each measure. */
+main:has(.start) h1 { margin-top: 3rem; font-size: 2.25rem; line-height: 1.15; text-wrap: balance; }
+main:has(.start) h1 + p { max-width: 40rem; font-size: 1.125rem; }
+.start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 1.5rem 0 2rem; }
+.start a { padding: 0.5rem 1rem; border: 1px solid var(--rule); border-radius: 8px; text-decoration: none; }
+.start a:hover { border-color: var(--muted); }
+.start a:first-child { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+main > dl dt { font-weight: 700; }
+main:has(.start) ul { columns: 2; gap: 2rem; padding-left: 1.25rem; }
+main:has(.start) li { break-inside: avoid; }
+.measures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2.5rem; margin: 1.5rem 0; }
+.measures table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.measures caption { padding-bottom: 0.25rem; font-weight: 700; text-align: left; }
+.measures :is(th, td) { padding: 0.1rem 0; font-weight: 400; text-align: left; }
+.measures th { width: 3rem; color: var(--muted); }
+.measures td:last-child { width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
+.measures i { display: block; min-width: 2px; height: 0.75rem; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--muted) 45%, var(--paper)); }
+.measures .faun :is(th, td) { color: var(--ink); font-weight: 700; }
+.measures .faun i { background: var(--bar); }
 
 /* On a phone what the masthead leads to is one line below the name, where the
    footer's link to the repository serves for both, and a frame's caption is one
@@ -18,6 +38,16 @@ h2 + article h3 { margin-top: 1rem; }
   .masthead nav a[href*="//github.com"] { display: none; }
   .masthead nav { flex: 1; justify-content: space-between; gap: 0 0.5rem; font-size: 0.9375rem; }
   .lines { display: none; }
+  main:has(.start) h1 { margin-top: 2rem; font-size: 1.75rem; }
+  main:has(.start) h1 + p { font-size: 1rem; }
+  .start { gap: 0.5rem; font-size: 0.9375rem; }
+  .start a { padding: 0.5rem 0.75rem; }
+  main:has(.start) > dl { display: block; }
+  main:has(.start) dd { margin-bottom: 0.75rem; }
+  main:has(.start) ul { columns: 1; }
+  .measures { gap: 1.25rem 1.5rem; }
+  .measures table { font-size: 0.8125rem; }
+  .measures :is(th, td:last-child) { width: 2.4rem; }
 }
 /* On the narrowest it takes two. */
 @media (width < 22.5rem) {
@@ -46,10 +76,10 @@ body:has(.guide) { max-width: 66rem; }
 .numbered :is(h2, #contents > ol > li) > a::before { content: counter(chapter) "\2002"; }
 .numbered :is(h3, ol ol > li) > a::before { content: counter(chapter) "." counter(section) "\2002"; }
 .menu { display: none; }
-.guide .code { position: relative; }
-.guide .open { position: absolute; top: 0; right: 0; padding: 0.75rem 1rem; background: var(--code-paper); color: var(--muted); font-size: 0.8125rem; line-height: 1.3rem; text-decoration: none; }
-.guide .open:hover { color: var(--ink); text-decoration: underline; }
-.guide .message { border-top: 1px solid var(--rule); background: var(--paper); }
+.code { position: relative; }
+.code .open { position: absolute; top: 0; right: 0; padding: 0.75rem 1rem; background: var(--code-paper); color: var(--muted); font-size: 0.8125rem; line-height: 1.3rem; text-decoration: none; }
+.code .open:hover { color: var(--ink); text-decoration: underline; }
+.code .message { border-top: 1px solid var(--rule); background: var(--paper); }
 samp { font: inherit; }
 .guide table { display: block; max-width: 100%; margin: 1rem 0; overflow-x: auto; border-collapse: collapse; }
 .guide :is(th, td) { padding: 0.35rem 1.5rem 0.35rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: baseline; }

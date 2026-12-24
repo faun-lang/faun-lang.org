@@ -2,7 +2,7 @@
 # the one Pages reports.
 base_url = "https://faun-lang.org"
 title = "Faun"
-description = "An experimental, compiled functional language."
+description = "A small functional language that runs about as fast as C and Rust."
 default_language = "en"
 compile_sass = false
 build_search_index = false
