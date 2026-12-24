@@ -48,7 +48,7 @@ Both allow these escapes, and a backslash before anything else is rejected:
 | `\\` `\"` `\'` `\$` | the character itself |
 | `\u{1F98C}` | the scalar value with that number, of one to six hexadecimal digits |
 
-`${` in a string begins a splice, which is one expression and ends at the first `}`. A splice may not contain a `"`, a `{` or a comment. A `$` before anything but `{` is itself. What a splice inserts is defined under [strings](#strings-and-lists).
+`${` in a string begins an *interpolation*, which is one expression and ends at the first `}`. An interpolation may not contain a `"`, a `{` or a comment. A `$` before anything but `{` is itself. What an interpolation inserts is defined under [strings](#strings-and-lists).
 
 ### Calls and spaces
 
@@ -331,7 +331,7 @@ Tuples are compared from left to right. A record is inspected and hashed in the 
 
 There are no other patterns. A pattern has the type of the value that it is matched with. A lowercase name in a pattern always binds. The patterns of a clause, or of a lambda's parameters, count as one pattern, and a pattern binds each name once. The alternatives of `p | q` are tried from left to right, and they bind the same names at the same types. After `is`, alternatives need parentheses.
 
-A list pattern contains at most one `*`, and a string pattern no splice. There is no pattern for a decimal numeral. A range has at least one end, and its first is not above its last. `==name` uses the `equals` of the value's type, and may refer to a name bound further left in the same pattern. It may not appear in an alternative of `p | q`, or be the whole of a pattern after `is` or in an arm.
+A list pattern contains at most one `*`, and a string pattern no interpolation. There is no pattern for a decimal numeral. A range has at least one end, and its first is not above its last. `==name` uses the `equals` of the value's type, and may refer to a name bound further left in the same pattern. It may not appear in an alternative of `p | q`, or be the whole of a pattern after `is` or in an arm.
 
 ```faun
 kind : List(Nat) -> Str
@@ -422,7 +422,7 @@ expect parse_size("3", "x") == Error(Malformed)
 
 ### Strings and lists
 
-A splice inserts a `Str` as it is, and any other value as the `Str` that its `inspect` returns. `[a, *xs, b]` is a list with the elements of the list `xs` between `a` and `b`. Any number of lists may be copied into one, each named after its own `*`.
+An interpolation inserts a `Str` as it is, and any other value as the `Str` that its `inspect` returns. `[a, *xs, b]` is a list with the elements of the list `xs` between `a` and `b`. Any number of lists may be copied into one, each named after its own `*`.
 
 ### Conditions
 
