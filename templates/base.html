@@ -21,6 +21,7 @@
         <a href="{{ get_url(path='@/examples.md') }}"{% if path == "/examples/" %} aria-current="page"{% endif %}>examples</a>
         <a href="{{ get_url(path='@/play.md') }}"{% if path == "/play/" %} aria-current="page"{% endif %}>play</a>
         <a href="{{ get_url(path='library', trailing_slash=true) }}" title="The standard library">library</a>
+        <a href="{{ get_url(path='host', trailing_slash=true) }}" title="What each target offers a program">host</a>
         <a href="{{ data.repository }}">github</a>
       </nav>
     </header>

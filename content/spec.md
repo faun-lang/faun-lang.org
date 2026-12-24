@@ -6,7 +6,7 @@ template = "guide.html"
 numbered = true
 +++
 
-This document defines the Faun language: which programs are valid, and what a valid program does. To learn the language, start with the [tutorial](@/tutorial.md). The [standard library](/library/) documents every type and method.
+This document defines the Faun language: which programs are valid, and what a valid program does. To learn the language, start with the [tutorial](@/tutorial.md). The [standard library](/library/) documents every type and method, and [`faun.host`](/host/) what each target offers.
 
 A program that breaks a rule is *rejected*, which means that no compiler may build it. An accepted program runs until it exits, runs forever, or runs out of memory or stack. These are the only outcomes. A compiler may warn about a program that it accepts.
 
@@ -685,7 +685,7 @@ Every module has these without an import:
 - the bounds `Equatable`, `Ordered`, `Printable`, `Hashable` and `Hasher`
 - the function `dbg`, for looking at values while debugging
 
-The rest of the standard library is imported from `faun`, and what the target offers from `faun.host`.
+The rest of the standard library is imported from `faun`, and what the target offers from [`faun.host`](/host/).
 
 `dbg(e)` has the value of `e`, whose type must have `inspect`. A compiler may also report the value to whoever is debugging the program. This is not an effect, so `dbg` can be called anywhere.
 

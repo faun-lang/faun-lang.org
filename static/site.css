@@ -49,6 +49,10 @@ main:has(.start) li { break-inside: avoid; }
   .measures table { font-size: 0.8125rem; }
   .measures :is(th, td:last-child) { width: 2.4rem; }
 }
+/* On the narrowest it takes two. */
+@media (width < 22.5rem) {
+  .masthead nav { flex-basis: 100%; flex-wrap: wrap; }
+}
 
 /* The tutorial and the specification: a long page beside its contents, which
    on a narrow screen open as a panel. The contents have the look of the

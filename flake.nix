@@ -77,18 +77,33 @@
               '';
             }
           );
-          # The standard library's pages, as its own compiler writes them.
+          # The pages of the standard library and of the targets' hosts, as
+          # their own compiler writes them.
           library-docs = pkgs.runCommand "library-docs" { } ''
-            FAUN_LIBRARY=${faun}/library ${compiler}/bin/faun docs ${faun}/library/faun.fn -o $out/library \
-              --source-url https://github.com/faun-lang/faun/blob/${revision}/library --home-url ${home}
-            cd $out/library
-            # The link home keeps its name, and stays on whatever serves the site.
-            find . -name '*.html' -exec sed -i 's|href="${home}"|href="/"|' {} +
-            # The pages were once at `/std/`, where each address leads to its new one.
-            find . -name '*.html' -printf '%P\n' | while read -r page; do
-              mkdir -p "$(dirname "$out/std/$page")"
-              substitute ${./moved.html} "$out/std/$page" --replace-fail @page@ "/library/''${page%index.html}"
+            export FAUN_LIBRARY=${faun}/library
+            hosts=()
+            for host in $FAUN_LIBRARY/targets/*/host.fn; do
+              hosts+=(--target "$(basename "$(dirname "$host")")" "$host")
             done
+            document() {
+              ${compiler}/bin/faun docs -o "$out/$1" --home-url ${home} \
+                --source-url "https://github.com/faun-lang/faun/blob/${revision}/$2" "''${@:3}"
+            }
+            document library library $FAUN_LIBRARY/faun.fn
+            document host library/targets "''${hosts[@]}"
+            # The link home keeps its name, and stays on whatever serves the site.
+            find $out -name '*.html' -exec sed -i 's|href="${home}"|href="/"|' {} +
+            # Each page of the library's own host leads to the same one in the
+            # reference of every host, and each of the library's old addresses
+            # under `/std/` to its new one.
+            move() {
+              (cd "$1" && find . -name '*.html' -printf '%P\n') | while read -r page; do
+                mkdir -p "$(dirname "$2/$page")"
+                substitute ${./moved.html} "$2/$page" --replace-fail @page@ "$3''${page%index.html}"
+              done
+            }
+            move $out/library $out/std /library/
+            move $out/library/host $out/library/host /host/
           '';
         }
       );

@@ -2,5 +2,5 @@
 {% block title %}Not found · {{ config.title }}{% endblock %}
 {% block content %}
 <h1>Not found</h1>
-<p>There is no page at this address. Try the <a href="{{ get_url(path='@/_index.md') }}">home page</a>, the <a href="{{ get_url(path='@/examples.md') }}">examples</a> or the <a href="{{ get_url(path='library', trailing_slash=true) }}">standard library</a>.</p>
+<p>There is no page at this address. Try the <a href="{{ get_url(path='@/_index.md') }}">home page</a>, the <a href="{{ get_url(path='@/examples.md') }}">examples</a>, the <a href="{{ get_url(path='library', trailing_slash=true) }}">standard library</a> or the <a href="{{ get_url(path='host', trailing_slash=true) }}">host</a>.</p>
 {% endblock %}
