@@ -93,13 +93,17 @@
             document host library/targets "''${hosts[@]}"
             # The link home keeps its name, and stays on whatever serves the site.
             find $out -name '*.html' -exec sed -i 's|href="${home}"|href="/"|' {} +
-            # The library's pages were once at `/std/`, where each address leads
-            # to its new one.
-            cd $out/library
-            find . -name '*.html' -printf '%P\n' | while read -r page; do
-              mkdir -p "$(dirname "$out/std/$page")"
-              substitute ${./moved.html} "$out/std/$page" --replace-fail @page@ "/library/''${page%index.html}"
-            done
+            # Each page of the library's own host leads to the same one in the
+            # reference of every host, and each of the library's old addresses
+            # under `/std/` to its new one.
+            move() {
+              (cd "$1" && find . -name '*.html' -printf '%P\n') | while read -r page; do
+                mkdir -p "$(dirname "$2/$page")"
+                substitute ${./moved.html} "$2/$page" --replace-fail @page@ "$3''${page%index.html}"
+              done
+            }
+            move $out/library $out/std /library/
+            move $out/library/host $out/library/host /host/
           '';
         }
       );
