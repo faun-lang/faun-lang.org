@@ -349,13 +349,13 @@ expect [[], [4], [4, 5, 4], [1, 5], [7, 3]].map(kind)
 
 The clauses of a function, and the arms of an `is`, must cover every value that can reach them. A clause or arm that is covered by those before it is rejected.
 
-Ranges and `==name` cover nothing, and neither does a clause or arm with guards unless its last guard is an `else`. All other patterns cover what they match, but no number of numerals or strings covers a type. A constructor or tag that carries a `[]`, such as the `Error` of a `Result(a, [])`, may be covered and need not be.
+`==name` covers nothing, and neither does a clause or arm with guards unless its last guard is an `else`. All other patterns cover what they match, except that no number of numerals, ranges or strings covers a type, and a numeral or range is compared with those before it one at a time. A constructor or tag that carries a `[]`, such as the `Error` of a `Result(a, [])`, may be covered and need not be.
 
 A function without a signature that names tags and has no catch-all accepts exactly those tags.
 
 ### Patterns that always match
 
-A pattern that binds with `=`, or that is the parameter of a lambda, must match every value of its type. It is a name, `_`, a tuple, a record, a list pattern that covers every list, or a constructor of a declared type whose other constructors, if it has any, all carry a `[]`. A parameter of a lambda may also be `name is p`. Such a pattern contains no `|` and no `==name`.
+A pattern that binds with `=`, or that is the parameter of a lambda, must match every value of its type. It is a name, `_`, `[*name]`, or a tuple, record, constructor or tag whose parts are such patterns too. The constructor must be the only one of its type, or the tag the only one of its row, apart from those that carry a `[]`. A parameter of a lambda may also be `name is p`.
 
 ## Expressions
 
@@ -445,7 +445,9 @@ expect sign(-3) == "negative" & sign(0) == "zero"
 - in the `then` or the `return` that it decides,
 - in the rest of the block, after `x is p else return y`.
 
-After `a | b`, only the names that both sides bind are in scope. A block of several lines keeps the names of its tests to itself. Elsewhere in the same condition, and in the branches and the `return` that it decides, using such a name is rejected, even if an outer name is spelled the same.
+After `a | b`, only the names that both sides bind are in scope. A block of several lines keeps the names of its tests to itself, and so does a test after `!` or inside a larger expression, such as an argument.
+
+A name that was bound on one side of a `|`, after a `!` or inside a larger expression cannot be used in the rest of the line, or in what its condition decides, even if an outer name is spelled the same. After tests joined only by `&`, the `else` and the lines that follow can use the outer name.
 
 ```faun
 port : Str -> Result(Nat, [BadPort])
@@ -460,7 +462,7 @@ expect port("port=8080") == Ok(8080)
 expect port("port=70000") == Error(BadPort)
 ```
 
-`x is ( … )` with *arms* chooses among them. An arm is a pattern, perhaps guards, `then` and a result. The first arm that matches, and whose guard holds, gives the value. An arm after the first may not begin with `-` or `==`.
+`x is ( … )` with *arms* chooses among them. An arm is a pattern, perhaps guards, `then` and a result. The first arm that matches, and whose guard holds, gives the value. An arm after the first may not begin with `-` or `==`. The whole needs parentheses if a tighter operator follows it.
 
 ### Blocks
 
@@ -476,7 +478,7 @@ A block is one or more lines in parentheses, and stands wherever an expression m
 | `if c return x` | if `c` is true |
 | `p return x`, as an arm | if the arm is chosen |
 
-They leave the innermost lambda, or else the clause, value definition or expectation, with the value `x`. They stand only in a body or in the value of a line, and in the branches and arms of either, but not inside an operand or an argument.
+They leave the innermost lambda, or else the clause, value definition or expectation, with the value `x`. They stand only in a body, a line, or the value of a binding or a `return`, and in the branches and arms of these. They may not stand inside an operand, an argument, a condition or a guard.
 
 `e?`, where `e` is a `Result`, is the value in an `Ok`. For an `Error` it leaves in the same way, with that `Error`. The body must therefore return a `Result`. Where `?` may stand is stated under [steps](#steps).
 
@@ -594,9 +596,9 @@ Each file with the extension `.fn` is a module. A *package* is a root module and
 
 ### Imports
 
-`import a.b {f, g: h, T, U.*}` makes definitions of another module available. The path is relative to the package's folder, and names either `a/b.fn` or `a/b/b.fn`. Having both is rejected. If the first part of the path is the name of a [dependency](#packages), `import dep {f}` reads the root module of that package, and `import dep.m {f}` a module that it exports. A dependency may not have the name of a file or folder beside the root.
+`import a.b {f, g: h, T, U.*}` makes definitions of another module available. The path is relative to the package's folder, and names either `a/b.fn` or `a/b/b.fn`. Having both is rejected. If the first part of the path is the name of a [dependency](#packages), `import dep {f}` reads the root module of that package, and `import dep.m {f}` a module that it exports. An import whose path names both a module and a dependency is rejected.
 
-`g: h` renames `g` to `h`, which must be the same kind of name. `U.*` imports a type with its constructors. A constructor can also be imported by itself. With `T` alone, a constructor that is also named `T` comes with it, if it is exported, and the others are written `T.Name`.
+`g: h` renames `g` to `h`, which must be the same kind of name, with a `!` if and only if `g` has one. A list names each thing once. `U.*` imports a type with its constructors. A constructor can also be imported by itself. With `T` alone, a constructor that is also named `T` comes with it, if it is exported, and the others are written `T.Name`.
 
 `import a.b` without braces binds the name `b`, which the module can then export. It does not make `b.f` available. Imports form no cycle.
 
@@ -634,7 +636,7 @@ The root module may begin with one header, `package { … }`, and no other modul
 | Field | Gives |
 | --- | --- |
 | `faun: "0.1"` | the version of the language that the package is written for; a compiler rejects a newer one than its own |
-| `uses: {name: "…"}` | the packages it depends on, each a path relative to the root or a URL, under names of its own choosing, other than `faun` |
+| `uses: {name: "…"}` | the packages it depends on, each a path relative to the root, without the `.fn`, or a URL, under names of its own choosing, other than `faun` |
 
 A URL leads to an archive of the package, whose root module is `main.fn`. It uses `https`, or `http` for the same machine, and has no query or fragment. Its last part is the BLAKE3 hash of the archive in base58, then `.tar.zst`, and an archive with another hash is rejected. The package's version, `MAJOR.MINOR.PATCH`, may be another part.
 
@@ -662,7 +664,7 @@ nest(x, depth) -> 1 + nest([x], depth - 1)
 expect nest("egg", 3) == 3
 ```
 
-A compiler may limit the size of a file, the depth of nesting, the exponent of a decimal numeral and the number of parts in an alias. It rejects a program that exceeds a limit.
+A compiler may limit the size of a file, the depth to which an expression, a pattern or a type nests, the exponent of a decimal numeral and the number of parts in an alias. It rejects a program that exceeds a limit.
 
 ## Grammar
 
