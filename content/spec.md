@@ -141,18 +141,51 @@ A capitalized word in an expression or a pattern is resolved in this order:
 
 The type that the context expects does not affect this. A word that names constructors of two types is rejected until it is qualified, as in `Match.Failed`. A constructor or tag is written with exactly the values it carries, and with no parentheses if it carries none.
 
-### Rows
+### Open records and rows
 
-`*` at the end of a record type or a row makes it *open*: `{name: Str, *}` is any record with a `name`, and `[Missing, *]` is `Missing` or any other tag. Each `*` stands for fields or tags that the caller chooses. It may therefore be written only in what a definition receives: in its parameters, and in the results of the functions that it takes as parameters. An alias that contains a `*` may be used only there too. A body can do nothing with the unknown part but pass it on.
+`*` at the end of a record type or a row makes it *open*: `{name: Str, *}` is any record with a `name`, and `[Missing, *]` is `Missing` or any other tag.
 
 ```faun
 width_of : {width: Nat, *} -> Nat
 width_of(shape) -> shape.width
 
+describe : [Missing, *] -> Str
+describe(Missing) -> "missing"
+describe(_) -> "something else"
+
 expect width_of({width: 3, name: "square"}) == 3
+expect describe(Denied) == "something else"
 ```
 
-A tag expression has an open row. Where such rows meet, at the branches of an `if`, the elements of a list or the errors of several `?`, they join into one row that has the tags of all. A tag that occurs in two joined rows must carry the same types in both. The result of a call to a definition with a signature joins in the same way, but not as an operand of `==`, `!=` or `is`, where the other side may have only the tags of the signature. A name that has the type `[A]` by a signature, such as a parameter, does not join, and cannot be passed where an `[A, B]` is expected.
+Each `*` stands for fields or tags that the caller chooses. A body can do nothing with them but pass them on.
+
+A `*` may be written only in what a definition receives: in its parameters, and in the results of the functions that it takes as parameters. The same applies to an alias that contains a `*`.
+
+### Joining rows
+
+A tag expression has an open row. Where such rows meet, they *join* into one row that has the tags of all. They meet at the branches of an `if`, the elements of a list and the errors of several `?`. A tag that occurs in two of them must carry the same types in both.
+
+```faun
+half(text) -> (
+  n = Nat.from_str(text)?
+  n > 0 else return Error(Zero)
+  Ok(n / 2)
+)
+
+expect half("x") == Error(Malformed) & half("0") == Error(Zero)
+```
+
+The result of a call joins in the same way, even if a signature gives it the type `[A]`. It does not as an operand of `==`, `!=` or `is`, where the other side may have only the tags of the signature.
+
+A name that has the type `[A]` by a signature, such as a parameter, does not join, and cannot be passed where an `[A, B]` is expected:
+
+```faun,rejected
+handle : [Missing, Denied] -> Nat
+handle(_) -> 1
+
+retry : [Missing] -> Nat
+retry(problem) -> handle(problem)
+```
 
 In a definition with a signature, the row of the result may have more tags than the value has. Each clause, branch, arm and `return` is compared with the signature's result separately, as is the error of each `?`.
 
@@ -474,7 +507,23 @@ A block is one or more lines in parentheses, and may appear wherever an expressi
 
 `pattern = expression` binds the names of the pattern from the next line to the end of the block.
 
-A line may bind a name that is already bound only to give it its next value, as in `count = count + 1` or `(seed, n) = random(seed)`. The expression must use the earlier value, and the line must belong to the block that bound the name, not to a branch, a block or a lambda inside it. A parameter belongs to the block that is the function's body, and a name bound by a test to the block where it is in scope. The type may change. Other values that contain the earlier value keep it.
+A line may bind a name that is already bound only to give it its next value. The expression must use the earlier value. The type may change, and other values that contain the earlier value keep it.
+
+```faun
+rolls : Nat -> (Nat, Nat)
+rolls(seed) -> (
+  (seed, first) = next(seed)
+  (_, second) = next(seed)
+  (first, second)
+)
+
+next : Nat -> (Nat, Nat)
+next(seed) -> (seed * 5 + 1, seed % 6 + 1)
+
+expect rolls(1) == (2, 1)
+```
+
+The line must belong to the block that bound the name, not to a branch, a block or a lambda inside it. A parameter belongs to the block that is the function's body, and a name bound by a test to the block where it is in scope.
 
 ### Early return
 
@@ -509,7 +558,20 @@ A compiler may evaluate an expression without effects later than it is written, 
 
 The expression of a value definition is evaluated at most once in a run, or once for each type if its signature has variables. When it happens is unspecified, as is whether one that the run does not need is evaluated at all.
 
-A value definition that needs itself, directly or through other value definitions, is rejected. Here one definition needs another if it always uses it as an operand, as the receiver of a method, or as what a constructor carries. A use after an early return, or in a lambda, a branch, an arm or the right operand of `&` or `|`, may not happen, so it does not count. Neither does an argument of a function, nor a use in a function's body. A cycle of such uses is accepted, and does not return if it is evaluated.
+A value definition that needs itself, directly or through others, is rejected:
+
+```faun,rejected
+width = height + 1
+height = width - 1
+```
+
+Here one definition needs another if it always uses it as an operand, as the receiver of a method, or as what a constructor carries. These uses do not count:
+
+- a use that may not happen, because it is after an early return, or in a lambda, a branch, an arm or the right operand of `&` or `|`,
+- an argument of a function,
+- a use in the body of a function that the definition calls.
+
+A cycle of such uses is accepted, and does not return if it is evaluated.
 
 ### Tail calls
 
