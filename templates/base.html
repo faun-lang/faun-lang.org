@@ -8,13 +8,17 @@
     <title>{% block title %}{{ page.title }} · {{ config.title }}{% endblock %}</title>
     <meta name="description" content="{{ config.description }}">
     <link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ get_url(path='apple-touch-icon.png') }}">
     <link rel="stylesheet" href="{{ get_url(path='base.css', cachebust=true) }}">
     <link rel="stylesheet" href="{{ get_url(path='site.css', cachebust=true) }}">
     <script src="{{ get_url(path='theme.js', cachebust=true) }}" data-key="faun:theme"></script>
   </head>
   <body>
     <header class="masthead">
-      <a href="{{ get_url(path='@/_index.md') }}">faun</a>
+      <a href="{{ get_url(path='@/_index.md') }}">
+        <svg viewBox="2 2 40 40" aria-hidden="true"><g transform="translate(22 1)"><path fill="light-dark(#183F39, #318E78)" d="M0 19Q2 4 10 4Q18 4 20 13Q7 5 7 16L7 20 6 22 0 26L-6 22 -7 20 -7 16Q-7 5 -20 13Q-18 4 -10 4Q-2 4 0 19Z"/><path fill="light-dark(#116955, #54C5A2)" d="M7 20 19 18.4 14.2 24.8 6 24.8 5 23ZM-7 20 0 25 7 20 7 31 0 38 -7 31Z"/><path fill="light-dark(#30967A, #99EAC6)" d="M-7 20 -19 18.4 -14.2 24.8 -6 24.8 -5 23ZM7 20 0 25 0 38 7 31Z"/></g></svg>
+        faun
+      </a>
       <nav>
         <a href="{{ get_url(path='@/tutorial.md') }}"{% if path == "/tutorial/" %} aria-current="page"{% endif %}>tutorial</a>
         <a href="{{ get_url(path='@/spec.md') }}"{% if path == "/spec/" %} aria-current="page"{% endif %} title="The specification">spec</a>
