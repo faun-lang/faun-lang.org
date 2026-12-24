@@ -98,7 +98,7 @@ The types in parentheses before an arrow are the parameters, so `((A, B)) -> C` 
 
 ### Function types
 
-A function type may be the type of a parameter, whether of a definition, of another function type in a parameter, or of a member in a [bound](#bounds). It is rejected in a result, in a record, a tuple, a list or a row, and in the declaration of a type. A type variable may stand for a function type only if the definition does nothing with the value but call it or pass it to another function.
+A function type may be the type of a parameter, whether of a definition, of another function type in a parameter, or of a member in a [bound](#bounds). It is rejected in a result, which includes the result of a bound's member, in a record, a tuple, a list or a row, and in the declaration of a type. A type variable may stand for a function type only if the definition does nothing with the value but call it or pass it to another function.
 
 ### Aliases
 
@@ -209,7 +209,7 @@ largest(xs) -> xs.fold(a.zero, |best, x| if x > best then x else best)
 expect largest([3, 9, 4]) == 9
 ```
 
-In the body, a member whose first parameter is the type `a` is called as a method, `x.name()`. Any other is read from the variable, as `a.zero` is.
+In the body, a member whose first parameter is the type `a` is called as a method, `x.name()`. Any other is read from the variable, as `a.zero` is, even if the module defines an `a` of its own.
 
 `Name(a) = where …` names a list of bounds. The standard library defines `Equatable`, `Ordered`, `Printable`, `Hashable` and `Hasher` in this way.
 
