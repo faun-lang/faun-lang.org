@@ -19,11 +19,11 @@
     "faun": {
       "flake": false,
       "locked": {
-        "lastModified": 1798134409,
-        "narHash": "sha256-fp7xXBrH3O6ysqSO39SKENPo6GHbm/vhtUa3SFH3djY=",
+        "lastModified": 1798136002,
+        "narHash": "sha256-NVRzYwwZ3nBEJohXJCuoyck75Uo06WbM7KtvTsbjkQA=",
         "owner": "faun-lang",
         "repo": "faun",
-        "rev": "bfe952692ead2c1dd58cbfe1f6f43099b9736f2a",
+        "rev": "54b40174e790f01731863228521b186d2633427e",
         "type": "github"
       },
       "original": {
