@@ -6,9 +6,9 @@ template = "guide.html"
 numbered = true
 +++
 
-This document defines the Faun language: which programs are valid, and what a valid program does. To learn the language, start with the [tutorial](@/tutorial.md). The [standard library](/library/) documents every type and method, and [`faun.host`](/host/) what each target offers. The reasons for the rules, with the alternatives that were tried, are in the [compiler's notes](https://github.com/faun-lang/faun/blob/main/docs/README.md).
+This document defines the Faun language: which programs are valid, and what a valid program does. To learn the language, start with the [tutorial](@/tutorial.md). The [standard library](/library/) documents every type and method, and [`faun.host`](/host/) what each target offers.
 
-A program that breaks a rule is *rejected*, which means that no compiler may build it. An accepted program runs until it exits, runs forever, or runs out of memory or stack. It has no other way to fail. A compiler may warn about a program that it accepts.
+A program that breaks a rule is *rejected*, which means that no compiler may build it. An accepted program runs until it exits, runs forever, or runs out of memory or stack. These are the only outcomes. A compiler may warn about a program that it accepts.
 
 Where this document calls something *unspecified*, it may differ between compilers, targets and runs. A *target* is a kind of machine that a compiler builds programs for. It supplies the functions that a program uses to interact with the outside world.
 
@@ -52,7 +52,7 @@ Both allow these escapes, and a backslash before anything else is rejected:
 
 ### Calls and spaces
 
-A `(` directly after an operand begins the arguments of a call. After a space or a line break it groups, so `f (x)` is not a call but two operands.
+A `(` directly after an operand begins the arguments of a call. After a space or a line break it groups, so `f (x)` is two operands.
 
 ### Lines
 
@@ -157,7 +157,7 @@ expect width_of({width: 3, name: "square"}) == 3
 expect describe(Denied) == "something else"
 ```
 
-Each `*` stands for fields or tags that the caller chooses. A body can do nothing with them but pass them on.
+Each `*` stands for fields or tags that the caller chooses. A body can only pass them on.
 
 A `*` may be written only in what a definition receives: in its parameters, and in the results of the functions that it takes as parameters. The same applies to an alias that contains a `*`.
 
@@ -277,7 +277,7 @@ expect countdown(3) == [3, 2, 1]
 
 ### Undecided types
 
-If nothing else decides a type, and the program at most compares its values for equality or inspects them, the type is `[]`. A type on which nothing at all depends stays undecided. Any other undecided type is rejected, and so is a call of a function whose bounds mention a type that neither the arguments nor the result decide.
+If nothing else decides a type, and the program at most compares its values for equality or inspects them, the type is `[]`. A type that nothing depends on stays undecided. Any other undecided type is rejected, and so is a call of a function whose bounds mention a type that neither the arguments nor the result decide.
 
 ## Definitions
 
@@ -503,7 +503,7 @@ expect parse_port("port=70000") == Error(NotAPort)
 
 ### Blocks
 
-A block is one or more lines in parentheses, and may appear wherever an expression may. Its value is that of its last line, or `{}` if the last line is a binding or an early return. The other lines may be bindings, [effects](#effects), early returns, `e?` if its value is `{}`, and `if` or `is` lines whose every branch is one of these or `{}`. A line that is any other expression except a call of `dbg` is rejected, since nothing could read its value.
+A block is one or more lines in parentheses, and may appear wherever an expression may. Its value is that of its last line, or `{}` if the last line is a binding or an early return. The other lines may be bindings, [effects](#effects), early returns, `e?` if its value is `{}`, and `if` or `is` lines whose every branch is one of these or `{}`. A line that is any other expression except a call of `dbg` is rejected, since its value would be unused.
 
 `pattern = expression` binds the names of the pattern from the next line to the end of the block.
 
@@ -556,7 +556,7 @@ A compiler may evaluate an expression without effects later than it is written, 
 
 ### Values defined once
 
-The expression of a value definition is evaluated at most once in a run, or once for each type if its signature has variables. When it happens is unspecified, as is whether one that the run does not need is evaluated at all.
+The expression of a value definition is evaluated at most once in a run, or once for each type if its signature has variables. It is unspecified when this happens, and whether it happens for a definition that the run does not need.
 
 A value definition that needs itself, directly or through others, is rejected:
 
@@ -586,7 +586,7 @@ No operation on the standard library's numbers stops the program. Each returns a
 | Type | Values | Out of range |
 | --- | --- | --- |
 | `Nat` | 0, 1, 2 and so on, without limit | a subtraction returns `0` |
-| `Int` | the integers, without limit | nothing is |
+| `Int` | the integers, without limit | never happens |
 | `U8`, `U16`, `U32`, `U64` | the integers modulo 2<sup>8</sup>, 2<sup>16</sup>, 2<sup>32</sup>, 2<sup>64</sup> | wraps |
 | `F32`, `F64` | IEEE 754 binary32 and binary64 | an infinity |
 
