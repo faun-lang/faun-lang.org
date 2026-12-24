@@ -177,7 +177,7 @@ An expression of type `[]` never returns. Where branches, arms or clauses join, 
 
 A function without a signature has the most general type that its clauses allow. Where it calls a method on a value of unknown type, that type has a [bound](#bounds). Functions without signatures that call one another are inferred together, and within the group each has a single type.
 
-A value definition without a signature has one type, which must be valid for all of its uses in the module. The same applies to a parameter of a lambda and to a name bound in a block, except that a lambda bound to a name is as general as a function.
+A value definition without a signature has one type, which must be valid for all of its uses in the module. The same applies to a parameter of a lambda and to a name bound in a block.
 
 ### Signatures
 
@@ -307,9 +307,9 @@ Tuples, records and rows have some of these members if what they contain has the
 | --- | --- | --- | --- |
 | tuple | yes | yes | yes |
 | record without `*` | yes | yes | no |
-| row without `*` | yes | no | no |
+| row without `*` | yes | yes | no |
 
-Tuples are compared from left to right. A record is inspected and hashed in the order of its fields' names, by their bytes.
+Tuples are compared from left to right. A record is inspected and hashed in the order of its fields' names, by their bytes. A tag is hashed by its name and then its contents, so its hash is the same in every row.
 
 ## Patterns
 
@@ -356,7 +356,7 @@ A function without a signature that names tags and has no catch-all accepts exac
 
 ### Patterns that always match
 
-A pattern that binds with `=`, or that is the parameter of a lambda, must match every value of its type. It is a name, `_`, `[*name]`, or a tuple, record, constructor or tag whose parts are such patterns too. The constructor must be the only one of its type, or the tag the only one of its row, apart from those that carry a `[]`. A parameter of a lambda may also be `name is p`.
+A pattern that binds with `=`, or that is the parameter of a lambda, must match every value of its type. It must cover its type by the rules above. In a type of circles and squares only, `(Circle(n) | Square(n)) = shape` does. The alternatives of a lambda's parameter need parentheses. A binding cannot be `name is p`.
 
 ## Expressions
 
@@ -388,7 +388,7 @@ On `Bool`, `&` and `|` evaluate their right operand only if the left does not de
 
 A call passes every argument, in order. The name of a function, a constructor or a tag that carries values, or `T.name`, can be called, passed as an argument, or begin a [record builder](#record-builders). It may not appear anywhere else.
 
-A *lambda*, `|x, y| body`, is a whole argument of a call, or is bound to a name in a block. It has one or more parameters, each a pattern that always matches. Its body extends as far as it can. It may use the names around it, and it cannot call itself.
+A *lambda*, `|x, y| body`, is always a whole argument of a call. It has one or more parameters, each a pattern that always matches. Its body extends as far as it can, and may use the names around the lambda.
 
 A *section* begins with a dot. `.a.b()` is the lambda `|x| x.a.b()`, and it is a whole argument. No operator may follow it.
 
@@ -408,7 +408,7 @@ expect ["1", "x"].map(Nat.from_str) == [Ok(1), Error(Malformed)]
 
 `f.{a: x, b: y, c: z}` combines values with the function `f` and returns a record of the fields. The values are evaluated first, in the order written. `f` then combines the first two, and its result with each of the others in turn. Every call passes two values and a function that combines their contents.
 
-There are two fields or more. The value of a field named `_` is combined and left out of the record. `f` is a name, and not that of a lambda.
+There are two fields or more. The value of a field named `_` is combined and left out of the record. `f` is a name.
 
 ```faun
 parse_size : (Str, Str) -> Result({width: Nat, height: Nat}, _)
@@ -472,7 +472,7 @@ expect parse_port("port=70000") == Error(NotAPort)
 
 A block is one or more lines in parentheses, and may appear wherever an expression may. Its value is that of its last line, or `{}` if the last line is a binding or an early return. The other lines may be bindings, [effects](#effects), early returns, `e?` if its value is `{}`, and `if` or `is` lines whose every branch is one of these or `{}`. A line that is any other expression except a call of `dbg` is rejected, since nothing could read its value.
 
-`pattern = expression` binds the names of the pattern from the next line to the end of the block. A lambda is bound to a single name.
+`pattern = expression` binds the names of the pattern from the next line to the end of the block.
 
 A line may bind a name that is already bound only to give it its next value, as in `count = count + 1` or `(seed, n) = random(seed)`. The expression must use the earlier value, and the line must belong to the block that bound the name, not to a branch, a block or a lambda inside it. A parameter belongs to the block that is the function's body, and a name bound by a test to the block where it is in scope. The type may change. Other values that contain the earlier value keep it.
 
@@ -543,7 +543,7 @@ expect F64.nan == F64.nan & -0.0 < 0.0
 
 A function whose name ends in `!` is an effect. Its type has `=>` in place of `->`, and it has at least one parameter. A definition that calls an effect must itself be one. A value definition and an expectation cannot call one.
 
-A parameter takes an effect, or a lambda that calls one, only if its type has `=>` and its name ends in `!`. Such a parameter takes functions without effects too, and makes its definition an effect. A lambda that calls an effect can be passed, but not bound to a name.
+A parameter takes an effect, or a lambda that calls one, only if its type has `=>` and its name ends in `!`. Such a parameter takes functions without effects too, and makes its definition an effect.
 
 ### Steps
 
@@ -674,7 +674,7 @@ A compiler may limit the size of a file, the depth to which an expression, a pat
 
 ## Grammar
 
-Quoted terminals are spelled as shown. The others are tokens: `NAME`, `EFFECT` and `TYPE` are the three kinds of [name](#names), `NUMBER`, `DECIMAL` and `CHAR` are [numerals](#numerals) and characters, and the `STR` and `SPLICE` tokens are the parts of a string. `CALL_PAREN` is a `(` directly after an operand. `[ ]` marks an optional part and `{ }` a repeated one.
+Quoted terminals are spelled as shown. The others are tokens: `NAME`, `EFFECT` and `TYPE` are the three kinds of [name](#names), `NUMBER`, `DECIMAL` and `CHAR` are [numerals](#numerals) and characters, and the `STR` and `INTERPOLATION` tokens are the parts of a string. `CALL_PAREN` is a `(` directly after an operand. `[ ]` marks an optional part and `{ }` a repeated one.
 
 One token of lookahead is enough to parse the grammar. Patterns are read as expressions, so the grammar allows some forms that the rules above reject, and it does not express the precedence of operators.
 
