@@ -597,7 +597,7 @@ A method of a list replaces most loops, but one that no method covers has to bec
 
 A function can be passed to another and called, but it cannot be returned, or stored in a list or a record. The compiler therefore knows which function every call runs. If you want a table of actions, you have to write them as tags, with a function that says what each one does.
 
-Bad arithmetic is not an error, as you saw with `3 - 5` and `7 / 0`, so a mistake can produce a plausible number. Check the divisor if it could be zero.
+Since `3 - 5` and `7 / 0` are both `0`, a mistake can produce a plausible number. Check the divisor if it could be zero.
 
 A program runs on one thread, and it cannot call a library written in C.
 

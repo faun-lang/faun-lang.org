@@ -177,7 +177,7 @@ An expression of type `[]` never returns. Where branches, arms or clauses join, 
 
 A function without a signature has the most general type that its clauses allow. Where it calls a method on a value of unknown type, that type has a [bound](#bounds). Functions without signatures that call one another are inferred together, and within the group each has a single type.
 
-A value definition without a signature has one type, which must be valid for all of its uses in the module. The same applies to a parameter of a lambda and for a name bound in a block, except that a lambda bound to a name is as general as a function.
+A value definition without a signature has one type, which must be valid for all of its uses in the module. The same applies to a parameter of a lambda and to a name bound in a block, except that a lambda bound to a name is as general as a function.
 
 ### Signatures
 
@@ -481,7 +481,7 @@ A block is one or more lines in parentheses, and may appear wherever an expressi
 | `if c return x` | if `c` is true |
 | `p return x`, as an arm | if the arm is chosen |
 
-They return from the innermost lambda, or else from the clause, value definition or expectation. They may appear only in a body, a line, or the value of a binding or a `return`, and in the branches and arms of these. They may not appear inside an operand, an argument, a condition or a guard.
+They return from the innermost lambda, or else from the clause, value definition or expectation. They may appear only in a body, a line, or the value of a binding or a `return`, and in the branches and arms of these.
 
 `e?`, where `e` is a `Result`, is the value in an `Ok`. For an `Error` it returns early with that `Error`. The body must therefore return a `Result`. Where `?` may appear is stated under [steps](#steps).
 
@@ -506,7 +506,7 @@ A compiler may skip an expression without effects whose value is not needed, eve
 
 The expression of a value definition is evaluated at most once in a run, or once for each type if its signature has variables. When it happens is unspecified, as is whether one that the run does not need is evaluated at all.
 
-A value definition that needs itself, directly or through other value definitions, is rejected. A use as an operand, as the receiver of a method, or as what a constructor carries, counts. A use does not count if it is an argument of a function, after an early return, or in a function's body, a lambda, a branch, an arm, or the right operand of `&` or `|`. A program in which only uses of the second kind form a cycle is accepted, and does not return if it evaluates the value within itself.
+A value definition that needs itself, directly or through other value definitions, is rejected. Here one definition needs another if it always uses it as an operand, as the receiver of a method, or as what a constructor carries. A use after an early return, or in a lambda, a branch, an arm or the right operand of `&` or `|`, may not happen, so it does not count. Neither does an argument of a function, nor a use in a function's body. A cycle of such uses is accepted, and does not return if it is evaluated.
 
 ### Tail calls
 
@@ -544,7 +544,7 @@ A parameter takes an effect, or a lambda that calls one, only if its type has `=
 
 ### Steps
 
-Calls of effects and uses of `?` are *steps*. They run in the order they are written, except that the operands and arguments of a step run before it. The fields of a record run in written order, and the record it copies runs last. An effect that is reached runs exactly once.
+Calls of effects and uses of `?` are *steps*. They run in the order they are written, except that the operands and arguments of a step run before it. The fields of a record run in written order. An effect that is reached runs exactly once.
 
 Neither an effect nor `?` may appear to the right of `&` or `|`, whatever the type, or in a guard.
 
@@ -641,7 +641,7 @@ The root module may begin with one header, `package { … }`, and no other modul
 | `faun: "0.1"` | the version of the language that the package is written for; a compiler rejects a newer one than its own |
 | `uses: {name: "…"}` | the packages it depends on, each a path relative to the root, without the `.fn`, or a URL, under names that it chooses, other than `faun` |
 
-A URL locates an archive of the package, whose root module is `main.fn`. It uses `https`, or `http` for the same machine, and has no query or fragment. Its last part is the BLAKE3 hash of the archive in base58, then `.tar.zst`, and an archive with another hash is rejected. The package's version, `MAJOR.MINOR.PATCH`, may be another part.
+A URL locates an archive of the package, whose root module is `main.fn`. It ends in the hash of the archive, and an archive with another hash is rejected. The package's version, `MAJOR.MINOR.PATCH`, may be another part of the URL. The [notes on modules](https://github.com/faun-lang/faun/blob/main/docs/language/modules.md) describe the format.
 
 Two versions of a package are *compatible* if they have the same major number, and for major number 0 the same minor number. Of compatible versions, a build uses the highest that any header names. If the header of the program's own root names a lower one of them, the program is rejected. Versions that are not compatible are separate packages.
 
