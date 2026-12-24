@@ -23,14 +23,7 @@
   </nav>
   <main>
     <h1>{{ page.title }}{% if page.description %} <small>{{ page.description }}</small>{% endif %}</h1>
-    {% set_global content = page.content -%}
-    {% for block in data.guides -%}
-    {% set_global content = content | replace(from=block.written, to=macros::block(block=block)) -%}
-    {% endfor -%}
-    {% if content is matching('<pre><code data-lang="(faun|console)"') -%}
-    {{ throw(message="A block of code on " ~ page.path ~ " is not as build.py expects Zola to write it") }}
-    {% endif -%}
-    {{ content | safe }}
+    {{ macros::compiled(content=page.content, blocks=data.guides, path=page.path) }}
   </main>
 </div>
 <script src="{{ get_url(path='guide.js', cachebust=true) }}" type="module"></script>

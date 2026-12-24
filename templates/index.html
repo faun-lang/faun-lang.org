@@ -2,17 +2,12 @@
 {% import "macros.html" as macros %}
 {% block title %}{{ config.title }}{% endblock %}
 {% block content %}
-<h1>Faun <small>an experimental, compiled functional language</small></h1>
+<h1>{{ section.title }}</h1>
 <p>{{ section.description }}</p>
-<p class="links">
-  <a href="{{ get_url(path='@/tutorial.md') }}">Tutorial</a>
-  <a href="{{ get_url(path='@/spec.md') }}">Specification</a>
-  <a href="{{ get_url(path='library', trailing_slash=true) }}">Standard library</a>
-  <a href="{{ get_url(path='@/examples.md') }}">Examples</a>
-  <a href="{{ data.benchmarks }}/">Benchmarks</a>
+<p class="start">
+  <a href="{{ get_url(path='@/tutorial.md') }}">Start the tutorial</a>
+  <a href="{{ get_url(path='@/play.md') }}">Try it online</a>
+  <a href="#install">Install</a>
 </p>
-{% for sample in data.samples -%}
-{{ macros::code(name=sample.name, label=sample.name, html=sample.html, source=sample.source, play=sample.play) }}
-{% endfor %}
-{{ section.content | safe }}
+{{ macros::compiled(content=section.content, blocks=data.guides, path="/") }}
 {% endblock %}
