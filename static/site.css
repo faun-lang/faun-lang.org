@@ -19,6 +19,10 @@ h2 + article h3 { margin-top: 1rem; }
   .masthead nav { flex: 1; justify-content: space-between; gap: 0 0.5rem; font-size: 0.9375rem; }
   .lines { display: none; }
 }
+/* On the narrowest it takes two. */
+@media (width < 22.5rem) {
+  .masthead nav { flex-basis: 100%; flex-wrap: wrap; }
+}
 
 /* The tutorial and the specification: a long page beside its contents, which
    on a narrow screen open as a panel. The contents have the look of the

@@ -475,7 +475,7 @@ $ printf 'add 12 eggs\nuse 2 eggs\n' > pantry.log
 $ faun run main.fn
 ```
 
-`main!` passes on only `host.files`, so `count_lines!` can read and write files but cannot print or use the network. The type of an effect has `=>` in place of `->`. `Nat`, `Map` and the other types so far are available everywhere, while `Files` and `close_after!` have to be imported.
+`main!` passes on only `host.files`, so `count_lines!` can read and write files but cannot print or use the network. The type of an effect has `=>` in place of `->`. `Nat`, `Map` and the other types so far are available everywhere, while `Files` and `close_after!` have to be imported. [The host's pages](/host/) list what `host` has on each target.
 
 ## Your own types
 
@@ -610,4 +610,4 @@ It is compiled to one loop that builds none. Nothing in the language guarantees 
 
 The pantry could take a third kind of entry, such as `spoil 2 eggs`. It could accept `add 12 brown eggs`, which is an error now because it has four words, with the pattern `["add", count, word, *words]`. An item with a name longer than eleven letters gets no dots, since `12 - item.size()` stops at zero. `stock.to_list().sort()` would sort the rows by name, where now they are in the order of the log.
 
-The [standard library](/library/) has every type and method, with examples. The [examples](@/examples.md) are small, complete programs. The [specification](@/spec.md) states the rules exactly.
+The [standard library](/library/) has every type and method, with examples, and [the host](/host/) has what a program can do outside itself. The [examples](@/examples.md) are small, complete programs. The [specification](@/spec.md) states the rules exactly.
