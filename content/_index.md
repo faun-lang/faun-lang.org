@@ -40,4 +40,4 @@ With Rust installed:
 cargo install --locked --git https://github.com/faun-lang/faun faun
 ```
 
-Faun is young and changes often. See [what it is good for today](https://github.com/faun-lang/faun#why-faun), and [what is missing](https://github.com/faun-lang/faun#why-not-faun).
+Faun is young and changes often. See [what it is good for today](https://github.com/faun-lang/faun#what-works-today), and [what is missing](https://github.com/faun-lang/faun#why-not-faun).
