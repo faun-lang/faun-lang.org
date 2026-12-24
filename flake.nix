@@ -41,11 +41,17 @@
           compiler = faun.packages.${system}.default.overrideAttrs { doCheck = false; };
         in
         {
-          std-docs = nixpkgs.legacyPackages.${system}.runCommand "std-docs" { } ''
-            FAUN_STD=${faun}/std ${compiler}/bin/faun docs ${faun}/std/std.fn -o $out \
-              --source-url https://github.com/faun-lang/faun/blob/${revision}/std --home-url ${home}
+          library-docs = nixpkgs.legacyPackages.${system}.runCommand "library-docs" { } ''
+            FAUN_LIBRARY=${faun}/library ${compiler}/bin/faun docs ${faun}/library/faun.fn -o $out/library \
+              --source-url https://github.com/faun-lang/faun/blob/${revision}/library --home-url ${home}
+            cd $out/library
             # The link home keeps its name, and stays on whatever serves the site.
-            find $out -name '*.html' -exec sed -i 's|href="${home}"|href="/"|' {} +
+            find . -name '*.html' -exec sed -i 's|href="${home}"|href="/"|' {} +
+            # The pages were once at `/std/`, where each address leads to its new one.
+            find . -name '*.html' -printf '%P\n' | while read -r page; do
+              mkdir -p "$(dirname "$out/std/$page")"
+              substitute ${./moved.html} "$out/std/$page" --replace-fail @page@ "/library/''${page%index.html}"
+            done
           '';
         }
       );
@@ -70,7 +76,7 @@
             };
             FAUN = faun;
             FAUN_REVISION = revision;
-            STD_DOCS = self.packages.${system}.std-docs;
+            LIBRARY_DOCS = self.packages.${system}.library-docs;
             PLAYGROUND = faun.packages.${system}.playground;
           };
         }

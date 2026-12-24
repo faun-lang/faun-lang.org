@@ -1,6 +1,6 @@
 # Guess: think of a number, and give a hint for each guess typed.
 
-import std.host {Host, Reader, Stdin}
+import faun.host {Host, Reader, Stdin}
 
 hint : (Nat, Nat) -> Str
 hint(guess, number)

@@ -21,11 +21,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798058250,
-        "narHash": "sha256-5coC+wjogeuFSUETwJSMgHtTC4U7FUFHIzExWs7wLnc=",
+        "lastModified": 1798075862,
+        "narHash": "sha256-1PhrvMuPyppDWuvrQb85ZI7VMtJ50UVGu10fIyLE25Q=",
         "owner": "faun-lang",
         "repo": "faun",
-        "rev": "1976c50128eaccaf09a5cc5ee316526bfafa6fe8",
+        "rev": "da1ca0e1422e7add1d02f92e706189bfd56c9f5b",
         "type": "github"
       },
       "original": {

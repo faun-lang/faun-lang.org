@@ -9,6 +9,7 @@ __pycache__/
 /static/base.css
 /static/faun.wasm.gz
 /static/fonts
+/static/library
 /static/std
 /static/theme.js
 /public/

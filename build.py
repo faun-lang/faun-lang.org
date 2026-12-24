@@ -7,8 +7,8 @@ Writes data.json: the home page's samples, from Faun's examples, and the
 examples, from the everyday programs of faun-lang/benchmarks. The benchmarks'
 scripts read their programs and colour the source.
 Links static to the look the site shares with the benchmarks' and to what
-flake.nix builds: the standard library's pages, as std, and the playground's
-compiler."""
+flake.nix builds: the standard library's pages, as library, those that lead to
+them from their old addresses, as std, and the playground's compiler."""
 
 import io
 import json
@@ -176,7 +176,8 @@ def main():
     (SITE / "data.json").write_text(json.dumps(data, indent=1) + "\n")
     shared = BENCHMARKS / "site/static"
     links = {name: shared / name for name in ("base.css", "theme.js", "fonts")}
-    links["std"] = os.environ["STD_DOCS"]
+    for name in ("library", "std"):
+        links[name] = Path(os.environ["LIBRARY_DOCS"]) / name
     links["faun.wasm.gz"] = os.environ["PLAYGROUND"]
     for name, target in links.items():
         link = SITE / "static" / name

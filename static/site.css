@@ -13,7 +13,7 @@ h3 a:hover { text-decoration: underline; }
 
 /* On a phone the masthead stays one line, and a frame's caption too. */
 @media (width < 48rem) {
-  .masthead nav { gap: 1rem; }
+  .masthead nav { gap: 0.75rem; }
   .lines { display: none; }
 }
 

@@ -1,6 +1,6 @@
 # Words: count the words of a sentence, and list the most frequent first.
 
-import std {Reverse}
+import faun {Reverse}
 
 sentence = "the cat and the dog and the bird"
 
