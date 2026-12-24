@@ -46,16 +46,9 @@ expect (7 == 7) == True
 
 A `#` starts a comment, which the compiler ignores.
 
-Every value has a type, which decides what you can do with it. The type of `7` is `Nat`, short for natural number: a whole number, as large as you like and never negative. Subtraction on a `Nat` stops at zero.
+Every value has a type, which decides what you can do with it. The type of `7` is `Nat`, short for natural number: a whole number, as large as you like and never negative. Division by zero returns zero, so `7 / 0` is `0`.
 
-```faun
-expect 5 - 3 == 2
-expect 3 - 5 == 0
-```
-
-Division by zero returns zero as well, so `7 / 0` is `0`.
-
-Negative numbers have the type `Int`. A plain `3` can be either, and the compiler decides by looking at what the number is used with. The two sides of `==` have the same type, so in `expect 3 - 5 == -2` the `-2` makes the 3 and the 5 `Int`s too, and the line passes.
+Negative numbers have the type `Int`. A plain `3` can be either, and the compiler decides by looking at what the number is used with. The two sides of `==` have the same type, so in `expect 3 - 5 == -2` the `-2` makes the 3 and the 5 `Int`s too, and the line passes. In `expect 3 - 5 == 0` they are `Nat`s, and the compiler rejects the line because no `Nat` is below zero.
 
 A number with a decimal point is an `F64`, which is a float of 64 bits. Number types do not mix, so `7 / 2.0` is rejected until you convert the `7`.
 
@@ -334,7 +327,7 @@ expect apply(eggs, Add(12, "eggs")) == Map.of_list([("eggs", 15)])
 expect apply(eggs, Use(5, "eggs")) == Map.of_list([("eggs", 0)])
 ```
 
-`update_or` changes the value at a key, starting from `0` where the key is missing. In the last expectation, five eggs are used out of three and the stock is `0`, because subtraction on a `Nat` stops there. An error would be more useful:
+`update_or` changes the value at a key, starting from `0` where the key is missing. In the last expectation, five eggs are used out of three and the stock is `0`, because subtraction on a `Nat` stops at zero when the program runs. An error would be more useful:
 
 ```faun
 Entry = [Add(Nat, Str), Use(Nat, Str)]
@@ -597,7 +590,7 @@ A method of a list replaces most loops, but one that no method covers has to bec
 
 A function can be passed to another and called, but it cannot be returned, or stored in a list or a record. The compiler therefore knows which function every call runs. If you want a table of actions, you have to write them as tags, with a function that says what each one does.
 
-Since `3 - 5` and `7 / 0` are both `0`, a mistake can produce a plausible number. Check the divisor if it could be zero.
+A subtraction on `Nat`s stops at zero, and a division by zero is zero, so a mistake can produce a plausible number. Use `checked_sub` where the result could be negative, and check a divisor that could be zero.
 
 A program runs on one thread, and it cannot call a library written in C.
 

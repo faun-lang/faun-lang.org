@@ -223,9 +223,10 @@ If the context requires none, and exactly one of these types has the methods cal
 next(n) -> n + 1
 
 expect next(U8.wrap(255)) == U8.wrap(0) & next(-3) == -2
-expect 3 - 5 == 0
 expect 3 - 5 == -2
 ```
+
+Arithmetic between numerals is exact. This covers `+`, `-`, `*` and `<<` where each side is a numeral, such arithmetic, or a name bound to either. The result of each step must be a value of its type, so `3 - 5` is rejected at a `Nat`, and `64 * 1024` at a `U16`.
 
 A decimal numeral is an `F64`, or an `F32` where the context requires it. It is the nearest value of that type, with ties to even.
 
@@ -263,7 +264,7 @@ Each clause has the function's name, one or more patterns in parentheses, and a 
 
 ### Scope
 
-A name must be bound in an enclosing scope, defined in the module, imported, or in the [prelude](#the-prelude). It refers to the nearest of these, so a parameter or a binding can shadow a definition. A name that could mean both a [member](#methods) and a definition is rejected.
+A name must be bound in an enclosing scope, defined in the module, imported, or in the [prelude](#the-prelude). It refers to the nearest of these, so a parameter or a binding can shadow a definition. A pattern may not bind a name that is already bound in an enclosing scope, except for the next value of a name in a [block](#blocks). A name that could mean both a [member](#methods) and a definition is rejected.
 
 A module defines a name once. A definition may not have the name of something that the module imports or that is in the prelude.
 
@@ -450,7 +451,7 @@ expect sign(-3) == "negative" & sign(0) == "zero"
 
 After `a | b`, only the names that both sides bind are in scope. The names of a test inside a block of several lines are in scope only there. The same applies to a test after `!` or inside a larger expression, such as an argument.
 
-A name that was bound on one side of a `|`, after a `!` or inside a larger expression cannot be used in the rest of the line, or in what its condition decides, even if an outer name is spelled the same. After tests joined only by `&`, the `else` and the lines that follow can use the outer name.
+A name that was bound on one side of a `|`, after a `!` or inside a larger expression cannot be used in the rest of the line, or in what its condition decides, even if a definition is spelled the same. After tests joined only by `&`, the `else` and the lines that follow can use the definition.
 
 ```faun
 parse_port : Str -> Result(Nat, [NotAPort])
@@ -471,7 +472,9 @@ expect parse_port("port=70000") == Error(NotAPort)
 
 A block is one or more lines in parentheses, and may appear wherever an expression may. Its value is that of its last line, or `{}` if the last line is a binding or an early return. The other lines may be bindings, [effects](#effects), early returns, `e?` if its value is `{}`, and `if` or `is` lines whose every branch is one of these or `{}`. A line that is any other expression except a call of `dbg` is rejected, since nothing could read its value.
 
-`pattern = expression` binds the names of the pattern from the next line to the end of the block. A name may be bound again, at any type. The new binding shadows the old one, which is unchanged and visible again after the block. A lambda is bound to a single name.
+`pattern = expression` binds the names of the pattern from the next line to the end of the block. A lambda is bound to a single name.
+
+A line may bind a name that is already bound only to give it its next value, as in `count = count + 1` or `(seed, n) = random(seed)`. The expression must use the earlier value, and the line must belong to the block that bound the name, not to a branch, a block or a lambda inside it. A parameter belongs to the block that is the function's body, and a name bound by a test to the block where it is in scope. The type may change. Other values that contain the earlier value keep it.
 
 ### Early return
 
@@ -500,7 +503,7 @@ A value is *needed* in these cases:
 - it decides whether an effect runs, or which clause, branch or arm produces a needed value,
 - a needed value is computed from it.
 
-A compiler may skip an expression without effects whose value is not needed, even one that would never have returned. It may not skip an effect, nor evaluate an expression that might not return and that strict evaluation does not reach, unless it is the expression of a value definition.
+A compiler may evaluate an expression without effects later than it is written, or skip it if its value is not needed, even if it would never have returned. An effect therefore waits for the conditions that decide whether it runs and for the values it receives, and for no other expression without effects. A compiler may not skip an effect or a call of type `[]`, nor evaluate an expression that might not return and that strict evaluation does not reach, unless it is the expression of a value definition.
 
 ### Values defined once
 
@@ -520,7 +523,7 @@ No operation on the standard library's numbers stops the program. Each returns a
 
 | Type | Values | Out of range |
 | --- | --- | --- |
-| `Nat` | 0, 1, 2 and so on, without limit | subtraction below zero returns `0` |
+| `Nat` | 0, 1, 2 and so on, without limit | a subtraction returns `0` |
 | `Int` | the integers, without limit | nothing is |
 | `U8`, `U16`, `U32`, `U64` | the integers modulo 2<sup>8</sup>, 2<sup>16</sup>, 2<sup>32</sup>, 2<sup>64</sup> | wraps |
 | `F32`, `F64` | IEEE 754 binary32 and binary64 | an infinity |
