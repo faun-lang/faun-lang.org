@@ -6,3 +6,7 @@
   <pre tabindex="0" aria-label="{{ label }}"><code>{{ html | safe }}</code></pre>
 </figure>
 {% endmacro %}
+
+{# Code within a page's text: `play` opens it in the playground, and `message`
+   is the compiler's, where it rejects the code. #}
+{% macro block(block) %}<figure class="code">{% if block.name %}<span class="open">{{ block.name }}</span>{% elif block.play %}<a class="open" href="{{ get_url(path='@/play.md') }}#{{ block.play }}" title="Open in the playground">open</a>{% endif %}<pre tabindex="0"><code>{{ block.html | safe }}</code></pre>{% if block.message %}<pre class="message" tabindex="0"><samp>{{ block.message | safe }}</samp></pre>{% endif %}</figure>{% endmacro %}

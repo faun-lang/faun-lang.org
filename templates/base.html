@@ -16,13 +16,15 @@
     <header class="masthead">
       <a href="{{ get_url(path='@/_index.md') }}">faun</a>
       <nav>
+        <a href="{{ get_url(path='@/tutorial.md') }}"{% if path == "/tutorial/" %} aria-current="page"{% endif %}>tutorial</a>
+        <a href="{{ get_url(path='@/spec.md') }}"{% if path == "/spec/" %} aria-current="page"{% endif %} title="The specification">spec</a>
         <a href="{{ get_url(path='@/examples.md') }}"{% if path == "/examples/" %} aria-current="page"{% endif %}>examples</a>
         <a href="{{ get_url(path='@/play.md') }}"{% if path == "/play/" %} aria-current="page"{% endif %}>play</a>
         <a href="{{ get_url(path='library', trailing_slash=true) }}" title="The standard library">library</a>
         <a href="{{ data.repository }}">github</a>
       </nav>
     </header>
-    <main>{% block content %}{% endblock %}</main>
+    {% block body %}<main>{% block content %}{% endblock %}</main>{% endblock %}
     <footer>Faun at <a href="{{ data.repository }}/commit/{{ data.revision }}">{{ data.revision | truncate(length=7, end="") }}</a> · <a href="https://github.com/faun-lang/faun-lang.org">this site</a></footer>
   </body>
 </html>

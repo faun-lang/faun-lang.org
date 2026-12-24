@@ -1,8 +1,10 @@
 # faun-lang.org
 
-The website of [Faun](https://github.com/faun-lang/faun): [its home page](https://faun-lang.org), [examples](https://faun-lang.org/examples/), [playground](https://faun-lang.org/play/) and [standard library](https://faun-lang.org/library/).
+The website of [Faun](https://github.com/faun-lang/faun): [its home page](https://faun-lang.org), [tutorial](https://faun-lang.org/tutorial/), [specification](https://faun-lang.org/spec/), [examples](https://faun-lang.org/examples/), [playground](https://faun-lang.org/play/) and [standard library](https://faun-lang.org/library/).
 
-What it shows is made elsewhere, and pinned in [`flake.lock`](flake.lock):
+The [tutorial](content/tutorial.md) and the [specification](content/spec.md) are written here. [`build.py`](build.py) compiles and tests every block of code in them, and fails where one does not do what its fence says. The compiler's messages and the programs' output are written into the page as it is built, so the text does not repeat them.
+
+The rest is made elsewhere, and pinned in [`flake.lock`](flake.lock):
 
 - **The standard library's pages** are written by `faun docs`, from the compiler and the library of one revision of [Faun](https://github.com/faun-lang/faun). `nix build .#library-docs` builds them alone, with [the pages](moved.html) that lead to them from their old addresses under `/std/`.
 - **The examples** are the everyday programs of [the benchmarks](https://github.com/faun-lang/benchmarks), and the home page's are Faun's own. Those above the playground's editor come from both, and from [`samples`](samples).

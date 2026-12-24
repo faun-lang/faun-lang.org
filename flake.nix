@@ -59,6 +59,8 @@
           );
         in
         {
+          # It compiles the code in the pages.
+          inherit compiler;
           # The compiler that the playground downloads. It is compressed here,
           # because not every server compresses WebAssembly.
           playground = pkgs.rustPlatform.buildRustPackage (
@@ -101,6 +103,7 @@
             packages = [
               zola.legacyPackages.${system}.zola
               (pkgs.python3.withPackages (python: [ python.tree-sitter ]))
+              self.packages.${system}.compiler
               pkgs.just
               pkgs.nixfmt
             ];
