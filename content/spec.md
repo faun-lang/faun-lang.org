@@ -554,7 +554,7 @@ A value is *needed* in these cases:
 - it decides whether an effect runs, or which clause, branch or arm produces a needed value,
 - a needed value is computed from it.
 
-A compiler may evaluate an expression without effects later than it is written, or skip it if its value is not needed, even if it would never have returned. An effect therefore waits for the conditions that decide whether it runs and for the values it receives, and for no other expression without effects. A compiler may not skip an effect. It may not evaluate an expression that might not return and that strict evaluation does not reach, with two exceptions: the expression of a value definition, and work on input that an effect such as `read_lines!` is still reading, which may be done before the effect ends.
+A compiler may evaluate an expression without effects later than it is written, or skip it if its value is not needed, even if it would never have returned. An effect therefore waits for the conditions that decide whether it runs and for the values it receives, and for no other expression without effects. A compiler may not skip an effect or a call of type `[]`. It may not evaluate an expression that might not return and that strict evaluation does not reach, with two exceptions: the expression of a value definition, and work on input that an effect such as `read_lines!` is still reading, which may be done before the effect ends.
 
 ### Values defined once
 
