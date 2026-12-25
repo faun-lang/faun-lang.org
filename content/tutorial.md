@@ -57,7 +57,7 @@ expect 7.0 / 2.0 == 3.5
 expect F64.round_of_nat(7) / 2.0 == 3.5
 ```
 
-Text goes in double quotes and has the type `Str`. `${…}` inserts a value. What is in the braces may not contain a `"` or a `{`. So `"${foods.join(", ")}"` is rejected. Write `list = foods.join(", ")` on a line above, and insert `${list}`. A list goes in square brackets, and all of its elements have the same type.
+Text goes in double quotes and has the type `Str`. `${…}` inserts a value. The code in the braces can't contain a `"` or a `{`, so `"${foods.join(", ")}"` is rejected. Write `list = foods.join(", ")` on a line above, and insert `${list}`. A list goes in square brackets, and all of its elements have the same type.
 
 ```faun
 dozen = 12
@@ -84,7 +84,7 @@ When an expectation is false, the report shows the value of each part beneath it
 expect "eggs, milk".split(",") == ["eggs", "milk"]
 ```
 
-The list has a space in front of `milk`, since the string was split at the comma alone.
+The string was split only at the comma, so `milk` still has a space in front of it.
 
 ## Functions
 
@@ -97,7 +97,7 @@ expect format_row("eggs", 12) == "eggs: 12"
 
 The second line defines `format_row`. The names in parentheses are its parameters, and the expression after the arrow is its result. The first line is its signature: `format_row` takes a `Str` and a `Nat`, and returns a `Str`.
 
-You can usually omit a signature, since the compiler infers the types. Write one for any function that others will read. The compiler checks the body against it, so a mistake in the body is reported there and not in a caller.
+You can usually omit a signature, since the compiler infers the types. Write one for any function that others will read. The compiler checks the body against it, so if you make a mistake in the body, the error points there.
 
 A body with several steps goes in parentheses. Its last line is the result, and the lines before it can name values.
 
@@ -227,7 +227,7 @@ expect swap("eggs", 12) == (12, "eggs")
 expect count_of("eggs", 12) == 12
 ```
 
-The values of a pair have no names to read them by, so a pattern takes the pair apart, as `(first, _) =` does here. `(Str, Nat) -> Nat` is the type of a function with two parameters. One that takes a pair is an `((Str, Nat)) -> Nat`, and its clause is `f((item, count)) -> …`.
+To read the values of a pair, match it with a pattern, such as `(first, _) =` here. `(Str, Nat) -> Nat` is the type of a function with two parameters. One that takes a pair is an `((Str, Nat)) -> Nat`, and its clause is `f((item, count)) -> …`.
 
 ## Errors
 
@@ -241,7 +241,7 @@ expect ["eggs"].first() == Ok("eggs")
 expect [1, 2].get(5) == Error(OutOfBounds)
 ```
 
-The first two have the type `Result(Nat, [Malformed])`: what an `Ok` carries, then what an `Error` carries. Faun has no exceptions or null. A function that can fail returns a `Result`, and you have to handle the `Error` before you can use the number.
+The first two have the type `Result(Nat, [Malformed])`. The value in an `Ok` is a `Nat`, and the value in an `Error` is `Malformed`. Faun has no exceptions or null. A function that can fail returns a `Result`, and you have to handle the `Error` before you can use the number.
 
 A `?` after a `Result` evaluates to the value in an `Ok`. For an `Error`, the function stops there and returns that error. A function that uses `?` therefore returns a `Result` itself, so a plain value has to be wrapped in `Ok`.
 
@@ -390,7 +390,7 @@ format_row(host, item, count) -> (
 )
 ```
 
-A function whose name ends in `!` is called an effect. It may print, read a file, or do anything else that a later call or another program could notice. Only effects can call effects. A function without the `!` is called pure. It depends on nothing but its arguments, so `format_row("eggs", 12)` is the same text whenever you call it.
+A function whose name ends in `!` is called an effect. It may print, read a file, or do anything else that a later call or another program could notice. Only effects can call effects. A function without the `!` is called pure. Its result depends only on its arguments, so `format_row("eggs", 12)` returns the same text every time.
 
 Printing also needs `host`, and only `main!` receives it from the system. Any other function has to be passed `host`, or a part of it such as `host.stdout`. A library function that you pass only a `Str` cannot open your files. If the output cannot be written, `println!` ends the program with status 1.
 
@@ -486,7 +486,7 @@ main!(host) -> (
 
 With `_ = file.close!()` before the `host.println!`, it compiles. Closing the file twice is rejected as well, and so is reading from a closed file. On every path through the program, an open file must be closed once, or returned to a caller, which then has to close it. To close it before an early return, return a block: `else return (_ = file.close!() Error(TooLong))`.
 
-A `?` between opening and closing would create a path on which the file stays open. `close_after!` avoids that. It takes an open file and a function that uses it, and closes the file whatever the function returns.
+A `?` between opening and closing would create a path on which the file stays open. `close_after!` avoids that. It takes an open file and a function that uses it, and closes the file even if the function returns an error.
 
 ```faun
 import faun {close_after!}
@@ -515,7 +515,7 @@ $ faun run main.fn
 
 ## Your own types
 
-An amount of food can be a number of pieces or a weight. A declaration creates a new type for it, with a colon in place of the `=` that only names a type. The functions in the parentheses after it are its methods.
+An amount of food can be a number of pieces or a weight. To create a new type for it, write a declaration, which has a colon. An `=` only gives a name to an existing type. The functions in the parentheses after it are its methods.
 
 ```faun
 Amount : [Pieces(Nat), Grams(Nat)].(
@@ -573,7 +573,7 @@ expect double(21) == 42
 expect double(1.5) == 3.0
 ```
 
-A signature for it is `double : a -> a where a.add : (a, a) -> a`. The lowercase `a` stands for any type, and the result has the same type as the argument. The part after `where` requires this type to have a method `add`, which takes two values of the type and returns another. `Str` does not have one:
+A signature for it is `double : a -> a where a.add : (a, a) -> a`. The lowercase `a` stands for any type, and the result has the same type as the argument. The part after `where` says that this type must have a method `add`, which takes two values of the type and returns another. `Str` does not have one:
 
 ```faun,more,rejected
 expect double("egg") == "eggegg"
@@ -616,7 +616,7 @@ import month {Month}
 expect Month(13) > Month(12)
 ```
 
-If other files should create and match the values themselves, the line is `export {Month.*}`. A tag such as `Add` that no `:` declares belongs to no file, so it is used everywhere without an import.
+If other files should create and match the values themselves, the line is `export {Month.*}`. You can use a tag such as `Add`, which isn't declared with a `:`, in any file without importing it.
 
 `faun docs` makes a website of what a module exports. It shows the comment directly above each definition, and the `expect` lines directly below as examples. A comment at the top of the file, followed by an empty line, describes the module.
 
@@ -631,8 +631,6 @@ import calendar {Month}
 The specification has [the rest about packages](@/spec.md#packages), such as those with a URL.
 
 ## What Faun leaves out
-
-If you know another language, you may miss some of these.
 
 List methods replace most loops. A loop that no method covers has to be written as a named function, which is longer.
 
@@ -658,4 +656,4 @@ The language does not guarantee this. To see what a program allocates, run it wi
 
 The pantry could take a third kind of entry, such as `spoil 2 eggs`. It could accept `add 12 brown eggs`, which is an error now because it has four words, with the pattern `["add", count, word, *words]`. An item with a name longer than eleven letters gets no dots, since `12 - item.size()` stops at zero. `stock.to_list().sort()` would sort the rows by name, where now they are in the order of the log.
 
-The [standard library](/library/) has every type and method, with examples, and [the host](/host/) has what a program can do outside itself. The [examples](@/examples.md) are small, complete programs. The [specification](@/spec.md) has the exact rules.
+The [standard library](/library/) has every type and method, with examples, and [the host's pages](/host/) list the input and output that a program can use. The [examples](@/examples.md) are small, complete programs. The [specification](@/spec.md) has the exact rules.

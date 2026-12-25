@@ -48,7 +48,7 @@ Both allow these escapes, and a backslash before anything else is rejected:
 | `\\` `\"` `\'` `\$` | the character itself |
 | `\u{1F98C}` | the scalar value with that number, of one to six hexadecimal digits |
 
-`${` in a string begins an *interpolation*, which is one expression and ends at the first `}`. An interpolation may not contain a `"`, a `{` or a comment. A `$` before anything but `{` is itself. What an interpolation inserts is defined under [strings](#strings-and-lists).
+`${` in a string begins an *interpolation*, which is one expression and ends at the first `}`. An interpolation may not contain a `"`, a `{` or a comment. A `$` before anything but `{` is itself. The text that an interpolation inserts is defined under [strings](#strings-and-lists).
 
 ### Calls and spaces
 
@@ -163,7 +163,7 @@ A `*` may be written only in what a definition receives: in its parameters, and 
 
 ### Joining rows
 
-A tag expression has an open row. Where such rows meet, they *join* into one row that has the tags of all. They meet at the branches of an `if`, the elements of a list and the errors of several `?`. A tag that occurs in two of them must carry the same types in both.
+A tag expression has an open row. When such rows meet, they *join* into one row that has the tags of all. They meet at the branches of an `if`, the elements of a list and the errors of several `?`. A tag that occurs in two of them must carry the same types in both.
 
 ```faun
 half(text) -> (
@@ -208,7 +208,7 @@ An expression of type `[]` never returns. Where branches, arms or clauses join, 
 
 ## Inference
 
-A function without a signature has the most general type that its clauses allow. Where it calls a method on a value of unknown type, that type has a [bound](#bounds). Functions without signatures that call one another are inferred together, and within the group each has a single type.
+A function without a signature has the most general type that its clauses allow. If it calls a method on a value of unknown type, that type has a [bound](#bounds). Functions without signatures that call one another are inferred together, and within the group each has a single type.
 
 A value definition without a signature has one type, which must be valid for all of its uses in the program, including those in modules that import it. The same applies to a parameter of a lambda and to a name bound in a block.
 
@@ -577,7 +577,7 @@ A cycle of such uses is accepted, and does not return if it is evaluated.
 
 ### Tail calls
 
-A call is in *tail position* if its result is the result of the calling function. A body and the value of a `return` are in tail position. Where a block is in tail position, so is its last line. The same applies to the results of an `if` or `is`, and to the right operand of `&` or `|` on `Bool`.
+A call is in *tail position* if its result is the result of the calling function. A body and the value of a `return` are in tail position. If a block is in tail position, so is its last line. The same applies to the results of an `if` or `is`, and to the right operand of `&` or `|` on `Bool`.
 
 A call in tail position uses no stack. Any number may follow one another, between any functions. How deep other calls can nest is unspecified.
 
