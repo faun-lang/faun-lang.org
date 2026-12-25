@@ -22,7 +22,7 @@ A comment runs from `#` to the end of its line. Spaces, tabs and line breaks sep
 
 | Form | Names |
 | --- | --- |
-| `[a-z_][A-Za-z0-9_]*` | a value, a function, a module, a field or a type variable |
+| `[a-z_][A-Za-z0-9_]*` | a value, a function, a module, a field, or a type variable if it begins with a letter |
 | the same, then `!` | an [effect](#effects) |
 | `[A-Z][A-Za-z0-9_]*` | a type, a constructor, a tag or a list of bounds |
 
@@ -36,7 +36,7 @@ An integer numeral is decimal, hexadecimal after `0x`, or binary after `0b`. Lea
 
 ### Characters and strings
 
-A character is one Unicode scalar value between single quotes. It is an integer numeral with that value, so `'a'` is `97`. Only an ASCII character can be a `U8`.
+A character is one Unicode scalar value between single quotes. It is an integer numeral with that value, so `'a'` is `97`. Only an ASCII character can be a `U8`. A line break, `'` and `\` have to be escaped.
 
 A string is text between double quotes. It may span lines, and it keeps every space. A line break in a string is `\n`, whichever line ending the file uses.
 
@@ -65,7 +65,7 @@ rest = [3, 4]
   .sum() expect total + rest == 10
 ```
 
-An infix operator, a `.`, `is`, `then` and `else` always continue the line before, and so does an `if` or `return` that could. A `-` is taken as an infix operator wherever it can be one, so a negation that begins any line of a block but the first needs parentheses.
+An infix operator, a `.`, a `?`, `is`, `then` and `else` always continue the line before, and so does an `if` or `return` that could. A `-` is taken as an infix operator wherever it can be one, so a negation that begins any line of a block but the first needs parentheses.
 
 ```faun
 expect (
@@ -98,7 +98,7 @@ The types in parentheses before an arrow are the parameters, so `((A, B)) -> C` 
 
 ### Function types
 
-A function type may be the type of a parameter, whether of a definition, of another function type in a parameter, or of a member in a [bound](#bounds). It is rejected in a result, which includes the result of a bound's member, in a record, a tuple, a list or a row, and in the declaration of a type. A type variable may stand for a function type only if the definition does nothing with the value but call it or pass it to another function.
+A function type may be the type of a parameter, whether of a definition, of another function type in a parameter, or of a member in a [bound](#bounds). It is rejected in a result, which includes the result of a bound's member, in a record, a tuple, a list or a row, and in the declaration of a type. An alias may name a function type, and these rules apply where it is used. A type variable may stand for a function type only if the definition does nothing with the value but call it or pass it to another function.
 
 ### Aliases
 
@@ -119,7 +119,7 @@ expect heaviest([{target: 1, weight: 5}, {target: 2, weight: 9}]) == Ok(9)
 
 If `type` is a row written out, the declaration creates a constructor for each of its tags. Otherwise it creates one constructor with the name of the type, so `Email : Str` means `Email : [Email(Str)]`.
 
-A declared type may contain itself, but only applied to its own parameters or to types that do not grow. It must have a value of finite size, assuming that the other types in it do. It may not contain `*` or a function. `[]` is allowed, and declares a type with no values.
+A declared type may contain itself, but only applied to its own parameters or to types that do not grow. It must have a value of finite size. This is not checked through a type that contains it only as an argument, so `T : Box(T)` is accepted whatever `Box` is. It may not contain `*` or a function. `[]` is allowed, and declares a type with no values.
 
 ```faun
 Tree(a) : [Leaf, Node(Tree(a), a, Tree(a))].(
@@ -157,9 +157,9 @@ expect width_of({width: 3, name: "square"}) == 3
 expect describe(Denied) == "something else"
 ```
 
-Each `*` stands for fields or tags that the caller chooses. A body can only pass them on.
+Each `*` stands for fields or tags that the caller chooses. A body can only pass them on. No name can follow it, so a type cannot include the tags or fields of another. It has to list them again.
 
-A `*` may be written only in what a definition receives: in its parameters, and in the results of the functions that it takes as parameters. The same applies to an alias that contains a `*`.
+A `*` may be written only in what a definition receives: in its parameters, and in the results of the functions that it takes as parameters and of the members in its [bounds](#bounds). It may not be written in what the definition passes to such a function. The same applies to an alias that contains a `*`.
 
 ### Joining rows
 
@@ -175,9 +175,9 @@ half(text) -> (
 expect half("x") == Error(Malformed) & half("0") == Error(Zero)
 ```
 
-The result of a call joins in the same way, even if a signature gives it the type `[A]`. It does not as an operand of `==`, `!=` or `is`, where the other side may have only the tags of the signature.
+The result of a call and a value definition join in the same way, even if a signature gives them the type `[A]`. They do not as an operand of `==`, `!=` or `is`, where the other side may have only the tags of their type.
 
-A name that has the type `[A]` by a signature, such as a parameter, does not join, and cannot be passed where an `[A, B]` is expected:
+A parameter that has the type `[A]` by a signature does not join, and neither does a part of one. It cannot be passed where an `[A, B]` is expected:
 
 ```faun,rejected
 handle : [Missing, Denied] -> Nat
@@ -210,7 +210,7 @@ An expression of type `[]` never returns. Where branches, arms or clauses join, 
 
 A function without a signature has the most general type that its clauses allow. Where it calls a method on a value of unknown type, that type has a [bound](#bounds). Functions without signatures that call one another are inferred together, and within the group each has a single type.
 
-A value definition without a signature has one type, which must be valid for all of its uses in the module. The same applies to a parameter of a lambda and to a name bound in a block.
+A value definition without a signature has one type, which must be valid for all of its uses in the program, including those in modules that import it. The same applies to a parameter of a lambda and to a name bound in a block.
 
 ### Signatures
 
@@ -233,7 +233,7 @@ A definition that calls itself at another type needs a signature without `_`.
 
 `where` after a signature's type lists bounds, joined by `&`. A bound `a.name : type` says that `a` has a [member](#methods) `name` of type `type`. The member may be a value, a function or an effect.
 
-Every type with such a member satisfies the bound. A record's field is not a member, so it does not satisfy a bound. The bounds must be written in full, even where one seems to imply another.
+Every type with such a member satisfies the bound. A record's field is not a member, so it does not satisfy a bound. The bounds must be written in full, even where one seems to imply another. A variable that has a bound must also appear in a parameter, in the result or in another bound.
 
 ```faun
 largest : List(a) -> a where a.zero : a & a.compare : (a, a) -> Order
@@ -248,7 +248,7 @@ In the body, a member whose first parameter is the type `a` is called as a metho
 
 ### Types of numerals
 
-An integer numeral has the type its context requires: `Nat`, `Int`, a *word* (`U8`, `U16`, `U32` or `U64`), or a variable `a` of a signature with the bound `a.from_nat : Nat -> Result(a, e)`. A numeral that its type cannot represent is rejected.
+An integer numeral has the type its context requires: `Nat`, `Int`, a *word* (`U8`, `U16`, `U32` or `U64`), or a variable `a` of a signature with the bound `a.from_nat : Nat -> Result(a, e)`. A definition with a numeral of type `a` can be called only where `a` is one of these integer types. A numeral that its type cannot represent is rejected.
 
 If the context requires none, and exactly one of these types has the methods called on the numeral, it has that type. Otherwise it is a `Nat`, or an `Int` if it is negated. A negated numeral is never a `Nat` or a word. In a function without a signature, a numeral whose type depends on the arguments can have a different one at each call.
 
@@ -263,7 +263,7 @@ Arithmetic between numerals is exact. This covers `+`, `-`, `*` and `<<` where e
 
 A decimal numeral is an `F64`, or an `F32` where the context requires it. It is the nearest value of that type, with ties to even.
 
-`Nat` and `Int` are declared types, `Nat : [Zero, Succ(Nat)]` and `Int : [Pos(Nat), NegSucc(Nat)]`, whose values are written as numerals. The constructors are exported by the module `faun`. In a pattern, `Succ(n)` matches a number above zero and binds `n` to the one before it.
+`Nat` and `Int` are declared types, `Nat : [Zero, Succ(Nat)]` and `Int : [Pos(Nat), NegSucc(Nat)]`, whose values are written as numerals. The constructors have to be imported from the module `faun`, even to write `Nat.Succ`. In a pattern, `Succ(n)` matches a number above zero and binds `n` to the one before it.
 
 ```faun
 import faun {Succ}
@@ -277,11 +277,11 @@ expect countdown(3) == [3, 2, 1]
 
 ### Undecided types
 
-If nothing else decides a type, and the program at most compares its values for equality or inspects them, the type is `[]`. A type that nothing depends on stays undecided. Any other undecided type is rejected, and so is a call of a function whose bounds mention a type that neither the arguments nor the result decide.
+If nothing else decides a type, and the program at most compares its values for equality or inspects them, the type is `[]`. A type that nothing depends on stays undecided. Any other undecided type is rejected, as in `[].sum()`, whose bounds ask for more.
 
 ## Definitions
 
-A file contains definitions, declarations of types, imports, exports and expectations. Apart from the [package header](#packages), their order is free.
+A file contains definitions, declarations of types, imports, exports and expectations. Apart from the [package header](#packages), their order is free. A file with none of these is rejected.
 
 A *value definition*, `name = expression`, has no parameters. A *function definition* is one or more consecutive *clauses*:
 
@@ -299,11 +299,11 @@ Each clause has the function's name, one or more patterns in parentheses, and a 
 
 A name must be bound in an enclosing scope, defined in the module, imported, or in the [prelude](#the-prelude). It refers to the nearest of these, so a parameter or a binding can shadow a definition. A pattern may not bind a name that is already bound in an enclosing scope, except for the next value of a name in a [block](#blocks). A name that could mean both a [member](#methods) and a definition is rejected.
 
-A module defines a name once. A definition may not have the name of something that the module imports or that is in the prelude.
+A module defines a name once. A definition or a type may not have the name of something that the module imports or that is in the prelude, except that a type may have a constructor with the name of one in the prelude.
 
 ### Methods
 
-The block of a declared type contains signatures, definitions and expectations. The definitions are the type's *members*, and a member whose first parameter can have the type is a *method*.
+The block of a declared type contains signatures, definitions and expectations. The definitions are the type's *members*, and a member whose first parameter can have the type is a *method*. Nothing outside the block can add a member to the type.
 
 `x.m(y)` calls the member `m` of the type of `x`, with `x` before the other arguments. `T.m(x, y)` is the same call. A member without parameters is read as `T.name`. Inside the block, members are named without the type.
 
@@ -317,10 +317,10 @@ In a block, the compiler writes the member for a signature without clauses. It m
 | --- | --- |
 | `equals : (T, T) -> Bool` | returns whether both have the same constructor with equal contents |
 | `compare : (T, T) -> Order` | orders constructors as they are declared, then compares contents from left to right |
-| `inspect : T -> Str` | returns the expression that creates the value |
+| `inspect : T -> Str` | returns the expression that creates the value, with its contents as their own `inspect` returns them |
 | `hash_into : (T, h) -> h where Hasher(h)` | hashes the constructor's position, if there are several, and then the contents |
 
-For a type with parameters, the signature must state the bounds, as in `equals : (Tree(a), Tree(a)) -> Bool where Equatable(a)`. A type that has `compare`, derived or not, also has the `equals` that follows from it, and may not define another.
+For a type with parameters, the signature must state the bounds, as in `equals : (Tree(a), Tree(a)) -> Bool where Equatable(a)`. Those of `hash_into` are `Hasher(h) & a.hash_into : (a, h) -> h`. A type that has `compare`, derived or not, also has the `equals` that follows from it, and may not define another.
 
 ```faun
 Suit : [Clubs, Hearts, Spades].(
@@ -383,13 +383,13 @@ expect [[], [4], [4, 5, 4], [1, 5], [7, 3]].map(kind)
 
 The clauses of a function, and the arms of an `is`, must cover every value that can reach them. A clause or arm that is covered by those before it is rejected.
 
-`==name` covers nothing, and neither does a clause or arm with guards unless its last guard is an `else`. All other patterns cover what they match, except that no number of numerals, ranges or strings covers a type, and a numeral or range is compared with those before it one at a time. A constructor or tag that carries a `[]`, such as the `Error` of a `Result(a, [])`, may be covered and need not be.
+`==name` covers nothing, and neither does a clause or arm with guards unless its last guard is an `else`. All other patterns cover what they match, except that no number of numerals, ranges or strings covers a type, and a numeral or range is compared with those before it one at a time. A compiler need not reject a numeral or range that is covered in another way, such as by `Succ(n)`. A constructor or tag that carries a `[]`, such as the `Error` of a `Result(a, [])`, may be covered and need not be. This applies to `[]` itself, and not to a declared type without values or to a type that contains one.
 
 A function without a signature that names tags and has no catch-all accepts exactly those tags.
 
 ### Patterns that always match
 
-A pattern that binds with `=`, or that is the parameter of a lambda, must match every value of its type. It must cover its type by the rules above. In a type of circles and squares only, `(Circle(n) | Square(n)) = shape` does. The alternatives of a lambda's parameter need parentheses. A binding cannot be `name is p`.
+A pattern that binds with `=`, or that is the parameter of a lambda, must match every value of its type. It must cover its type by the rules above. In a type of circles and squares only, `(Circle(n) | Square(n)) = shape` does. The alternatives of a lambda's parameter need parentheses. A binding cannot contain `name is p`.
 
 ## Expressions
 
@@ -411,7 +411,7 @@ An operator calls a method of its left operand's type.
 
 A higher number binds tighter. Calls, field access and `?` bind tighter than any operator, so `-x.abs()` is `-(x.abs())`. Infix operators group from the left.
 
-Some pairs have no order between them, and are rejected without parentheses: `^` next to `&` or `|`, a shift next to arithmetic, `&`, `|`, `^` or another shift, and a comparison or `is` whose operand is either.
+Some pairs have no order between them, and are rejected without parentheses: `^` next to `&` or `|`, a shift next to arithmetic, `&`, `|`, `^` or another shift, a comparison whose operand is a comparison or an `is`, and an `is` whose left operand is an `is`. `a < b is p` is `(a < b) is p`.
 
 Both operands of an infix operator have the same type, except that the right operand of a shift has the type its method requires. `a != b` is the negation of `a == b`. The comparisons test the `Order` that `compare` returns. The result of any other operator has the type its method returns.
 
@@ -419,7 +419,7 @@ On `Bool`, `&` and `|` evaluate their right operand only if the left does not de
 
 ### Calls and functions
 
-A call passes every argument, in order. The name of a function, a constructor or a tag that carries values, or `T.name`, can be called, passed as an argument, or begin a [record builder](#record-builders). It may not appear anywhere else.
+A call passes every argument, in order. The name of a function, a constructor or a tag that carries values, or `T.name`, can be called or passed as an argument. That of a function, or `T.name`, can also begin a [record builder](#record-builders). None of them may appear anywhere else.
 
 A *lambda*, `|x, y| body`, is always a whole argument of a call. It has one or more parameters, each a pattern that always matches. Its body extends as far as it can, and may use the names around the lambda.
 
@@ -435,13 +435,13 @@ expect ["1", "x"].map(Nat.from_str) == [Ok(1), Error(Malformed)]
 
 `{x: 1, y}` creates a record, with `y` short for `y: y`. `{x: 1, *r}` is a copy of the record `r` with `x` replaced. It can neither add a field nor change a field's type. A path, as in `{cpu.pc: 0, *machine}`, replaces a field of a field. It goes through records only, and an update may not name both a field and a part of it.
 
-`r.x` reads a field. If `r` has a declared type whose one constructor has the name of the type and contains a record, as with `Point : {x: Nat, y: Nat}`, then `r.x` reads that record's field wherever the constructor is visible. An update of such a value names the constructor: `Point({x: 1, *p})`. If nothing in the definition decides the type of `r`, then `r` is a record. In the block of a type that contains a record, reading one of its fields decides that `r` has that type.
+`r.x` reads a field. If `r` has a declared type whose one constructor has the name of the type and contains only a record, as with `Point : {x: Nat, y: Nat}`, then `r.x` reads that record's field wherever the constructor is visible. An update of such a value names the constructor: `Point({x: 1, *p})`. If nothing in the definition decides the type of `r`, then `r` is a record. In the block of a type that contains a record, reading one of its fields decides that `r` has that type.
 
 ### Record builders
 
 `f.{a: x, b: y, c: z}` combines values with the function `f` and returns a record of the fields. The values are evaluated first, in the order written. `f` then combines the first two, and its result with each of the others in turn. Every call passes two values and a function that combines their contents.
 
-There are two fields or more. The value of a field named `_` is combined and left out of the record. `f` is a name.
+There are two fields or more. The value of a field named `_` is combined and left out of the record. `f` is a name or `T.name`.
 
 ```faun
 parse_size : (Str, Str) -> Result({width: Nat, height: Nat}, _)
@@ -460,7 +460,7 @@ An interpolation inserts a `Str` as it is, and any other value as the `Str` that
 
 ### Conditions
 
-`if c then x if d then y else z` evaluates its conditions in order, and then the one result it chose. Each condition is a `Bool`, and all results have the same type. There is no `else if`. An `if` that is itself an operand, a condition or a result needs parentheses.
+`if c then x if d then y else z` evaluates its conditions in order, and then the one result it chose. Each condition is a `Bool`, and all results have the same type. There is no `else if`. An `if` that is itself an operand, a condition, the value of a `return`, or a result, whether of an `if` or of an [arm](#tests), needs parentheses.
 
 A clause may have *guards* of the same form in place of `->`, and may omit the `else`. If no guard is true, the next clause is tried. If several alternatives of a pattern match, the first guard is tried with each in turn, then the second guard, and so on.
 
@@ -482,6 +482,8 @@ expect sign(-3) == "negative" & sign(0) == "zero"
 - in the `then` or the `return` that it decides,
 - in the rest of the block, after `x is p else return y`.
 
+If several alternatives of `p` match, the names are those of the first, and what follows an `&` does not try the others. Only guards do that.
+
 After `a | b`, only the names that both sides bind are in scope. The names of a test inside a block of several lines are in scope only there. The same applies to a test after `!` or inside a larger expression, such as an argument.
 
 A name that was bound on one side of a `|`, after a `!` or inside a larger expression cannot be used in the rest of the line, or in what its condition decides, even if a definition is spelled the same. After tests joined only by `&`, the `else` and the lines that follow can use the definition.
@@ -499,7 +501,7 @@ expect parse_port("port=8080") == Ok(8080)
 expect parse_port("port=70000") == Error(NotAPort)
 ```
 
-`x is ( … )` with *arms* chooses among them. An arm is a pattern, perhaps guards, `then` and a result. The value is the result of the first arm that matches and whose guard is true. An arm after the first may not begin with `-` or `==`. The whole needs parentheses if a tighter operator follows it.
+`x is ( … )` with *arms* chooses among them. An arm is a pattern, perhaps guards, `then` and a result. The value is the result of the first arm that matches and whose guard is true. An arm after the first may not begin with `-` or `==`. The whole needs parentheses if a tighter operator, a `.` or a `?` follows it, as in `(x is ( … ))?`.
 
 ### Blocks
 
@@ -531,9 +533,9 @@ The line must belong to the block that bound the name, not to a branch, a block 
 | --- | --- |
 | `c else return x` | if `c` is false; the names `c` binds are in scope below |
 | `if c return x` | if `c` is true |
-| `p return x`, as an arm | if the arm is chosen |
+| `p return x`, as an arm without guards | if the arm is chosen |
 
-They return from the innermost lambda, or else from the clause, value definition or expectation. They may appear only in a body, a line, or the value of a binding or a `return`, and in the branches and arms of these.
+They return from the innermost lambda, or else from the clause, value definition or expectation. The first two are lines of a block. The block, or the `is` that has the arm, may appear only as a body, a line, or the value of a binding or a `return`, and in the branches and arms of these. `x` may be a block, which does something first: `c else return (_ = file.close!() x)`.
 
 `e?`, where `e` is a `Result`, is the value in an `Ok`. For an `Error` it returns early with that `Error`. The body must therefore return a `Result`. Where `?` may appear is stated under [steps](#steps).
 
@@ -552,7 +554,7 @@ A value is *needed* in these cases:
 - it decides whether an effect runs, or which clause, branch or arm produces a needed value,
 - a needed value is computed from it.
 
-A compiler may evaluate an expression without effects later than it is written, or skip it if its value is not needed, even if it would never have returned. An effect therefore waits for the conditions that decide whether it runs and for the values it receives, and for no other expression without effects. A compiler may not skip an effect or a call of type `[]`, nor evaluate an expression that might not return and that strict evaluation does not reach, unless it is the expression of a value definition.
+A compiler may evaluate an expression without effects later than it is written, or skip it if its value is not needed, even if it would never have returned. An effect therefore waits for the conditions that decide whether it runs and for the values it receives, and for no other expression without effects. A compiler may not skip an effect. It may not evaluate an expression that might not return and that strict evaluation does not reach, with two exceptions: the expression of a value definition, and work on input that an effect such as `read_lines!` is still reading, which may be done before the effect ends.
 
 ### Values defined once
 
@@ -565,7 +567,7 @@ width = height + 1
 height = width - 1
 ```
 
-Here one definition needs another if it always uses it as an operand, as the receiver of a method, or as what a constructor carries. These uses do not count:
+Here one definition needs another if it always uses it, for example as its whole value, as an operand, as a condition, as the receiver of a method, or as what a constructor, a list, a record or a string contains. These uses do not count:
 
 - a use that may not happen, because it is after an early return, or in a lambda, a branch, an arm or the right operand of `&` or `|`,
 - an argument of a function,
@@ -598,14 +600,14 @@ For floats, `+`, `-`, `*`, `/`, `sqrt`, `fma`, `sin` and `cos` return the exact 
 expect -7 / 3 == -3 & -7 % 3 == 2
 expect 7 / 0 == 0 & 7 % 0 == 7
 expect U8.wrap(250) + 10 == 4
-expect F64.nan == F64.nan & -0.0 < 0.0
+expect 0.0 / 0.0 == F64.nan & -0.0 < 0.0
 ```
 
 ## Effects
 
 A function whose name ends in `!` is an effect. Its type has `=>` in place of `->`, and it has at least one parameter. A definition that calls an effect must itself be one. A value definition and an expectation cannot call one.
 
-A parameter takes an effect, or a lambda that calls one, only if its type has `=>` and its name ends in `!`. Such a parameter takes functions without effects too, and makes its definition an effect.
+A parameter takes an effect, or a lambda that calls one, only if its type has `=>` and its name ends in `!` or is `_`. Such a parameter takes functions without effects too. Unless it is `_`, it makes its definition an effect.
 
 ### Steps
 
@@ -613,7 +615,7 @@ Calls of effects and uses of `?` are *steps*. They run in the order they are wri
 
 Neither an effect nor `?` may appear to the right of `&` or `|`, whatever the type, or in a guard.
 
-A call of an effect that is a line of its own discards its result. `_ = e` discards any value but a function or a resource.
+A call of an effect that is a line of its own discards its result, and so does one with a `?` after it. The result may not contain a [resource](#resources). `_ = e` discards any value but a function or a resource.
 
 ### Capabilities
 
@@ -630,9 +632,9 @@ A function *consumes* a resource that it is passed, or that it creates, if it do
 - passes it to `close!`, `release!`, or another function that consumes it,
 - returns it,
 - puts it in a value or binds it to another name, which then contains the resource,
-- matches the value that contains it with a pattern, which must then name the resource, but not also the whole.
+- matches the value that contains it with a pattern that names the resource. Such a pattern may not name the whole value too.
 
-Any other use *borrows* it. Whether a parameter is borrowed or consumed is inferred from the function's body and does not appear in its type. A function that consumes a parameter on one path must consume it on all, also on those that never return. A change to the body of a function can therefore make its callers invalid.
+Any other use *borrows* it, such as a match with `_` in its place. Whether a parameter is borrowed or consumed is inferred from the function's body and does not appear in its type. A function that consumes a parameter on one path must consume it on all, also on those that never return. A change to the body of a function can therefore make its callers invalid.
 
 A resource is consumed exactly once on every path, and not used afterwards. A path that ends in a call of type `[]` must have consumed the resources that the function created. A function cannot use `?` while it has a resource that it must still consume. A lambda can borrow a resource from outside it, but not consume it. A guard cannot consume one.
 
@@ -666,7 +668,7 @@ Each file with the extension `.fn` is a module. A *package* is a root module and
 
 `import a.b {f, g: h, T, U.*}` brings definitions of another module into scope. The path is relative to the package's folder, and names either `a/b.fn` or `a/b/b.fn`. Having both is rejected. If the first part of the path is the name of a [dependency](#packages), `import dep {f}` reads the root module of that package, and `import dep.m {f}` a module that it exports. An import whose path names both a module and a dependency is rejected.
 
-`g: h` renames `g` to `h`, which must be the same kind of name, with a `!` if and only if `g` has one. A list names each thing once. `U.*` imports a type with its constructors. A constructor can also be imported by itself. With `T` alone, a constructor that is also named `T` comes with it, if it is exported, and the others are written `T.Name`.
+`g: h` renames `g` to `h`, which must be the same kind of name, with a `!` if and only if `g` has one. A list names each thing once. `U.*` imports a type with its constructors, so `U` is not listed beside it. A [tag](#constructors-and-tags) belongs to no module and is never imported. A constructor can also be imported by itself. With `T` alone, a constructor that is also named `T` comes with it, if it is exported, and the others are written `T.Name`. `T: U` renames that constructor too, and `T.*: U` renames only the type.
 
 `import a.b` without braces binds the name `b`, which the module can then export. It does not bring `b.f` into scope. Modules may not import each other in a cycle.
 
@@ -687,7 +689,7 @@ Every module has these without an import:
 
 The rest of the standard library is imported from `faun`, and what the target offers from [`faun.host`](/host/).
 
-`dbg(e)` has the value of `e`, whose type must have `inspect`. A compiler may also report the value to whoever is debugging the program. This is not an effect, so `dbg` can be called anywhere.
+`dbg(e)` has the value of `e`, whose type must have `inspect`. A compiler may also report the value to whoever is debugging the program. This is not an effect, so `dbg` can be called anywhere. It cannot be passed as an argument.
 
 The rules of the language refer to three declarations of the prelude:
 
@@ -704,25 +706,27 @@ The root module may begin with one header, `package { … }`, and no other modul
 | Field | Contents |
 | --- | --- |
 | `faun: "0.1"` | the version of the language that the package is written for; a compiler rejects a newer one than its own |
-| `uses: {name: "…"}` | the packages it depends on, each a path relative to the root, without the `.fn`, or a URL, under names that it chooses, other than `faun` |
+| `uses: {name: "…"}` | the packages it depends on, each a URL, or a path that is looked up from the root's folder as an import's is, under names that it chooses, other than `faun` |
 
-A URL locates an archive of the package, whose root module is `main.fn`. It ends in the hash of the archive, and an archive with another hash is rejected. The package's version, `MAJOR.MINOR.PATCH`, may be another part of the URL. The [notes on modules](https://github.com/faun-lang/faun/blob/main/docs/language/modules.md) describe the format.
+With `uses: {json: "../json"}`, the root module of `json` is `../json.fn` or `../json/json.fn`.
+
+A URL begins with `https://` and locates an archive of the package, whose root module is `main.fn`. It ends in the hash of the archive, and an archive with another hash is rejected. The package's version, `MAJOR.MINOR.PATCH`, may be another part of the URL. URLs that differ only in the version and the hash are versions of one package, and a URL without a version is a package of its own. The [notes on modules](https://github.com/faun-lang/faun/blob/main/docs/language/modules.md) describe the format.
 
 Two versions of a package are *compatible* if they have the same major number, and for major number 0 the same minor number. Of compatible versions, a build uses the highest that any header names. If the header of the program's own root names a lower one of them, the program is rejected. Versions that are not compatible are separate packages.
 
 ### Expectations
 
-`expect e`, where `e` is a `Bool`, states that `e` is true. It appears at the top level or in a type's block, and can use every name that its module can. It is not part of the program that is built. `e` may not contain a `?` that would return from it. `faun test` evaluates the expectations of a package and reports those that are false.
+`expect e`, where `e` is a `Bool`, states that `e` is true. It appears at the top level or in a type's block, and can use every name that its module can. It is not part of the program that is built. `e` may not contain a `?` that would return from it. `faun test` evaluates the expectations of a package, but not those of the packages it depends on, and reports those that are false.
 
 ## Programs
 
 A program is a package whose root module defines `main!`, of type `Host => []`. Running the program calls it. Since `[]` has no values, `main!` cannot return: each path ends in `host.exit!`, or in another call of type `[]`, or does not end.
 
-`host.exit!(status)` ends the program with a status from 0 to 255. On targets that have an exit status, a program that runs out of memory exits with 2, and one that runs out of stack exits with 3.
+`host.exit!(status)` ends the program with a status from 0 to 255. On targets that have an exit status, a program that runs out of memory exits with 2, and one that runs out of stack exits with 3. On WebAssembly, the engine that runs the program ends one that is out of stack, in its own way.
 
 ### Limits
 
-A definition may not call itself, directly or through others, at types that grow with every call, because it is compiled separately for each set of types. For the same reason it may not pass itself a lambda that uses the function it received as a parameter.
+A definition may not call itself, directly or through others, at types that grow with every call, because it is compiled separately for each set of types. For the same reason it may not pass itself, directly or through others, a lambda that uses the function it received as a parameter.
 
 ```faun,rejected
 nest : (a, Nat) -> Nat
