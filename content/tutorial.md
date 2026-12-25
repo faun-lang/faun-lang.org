@@ -57,7 +57,7 @@ expect 7.0 / 2.0 == 3.5
 expect F64.round_of_nat(7) / 2.0 == 3.5
 ```
 
-Text goes in double quotes and has the type `Str`. `${…}` inserts a value. A list goes in square brackets, and all of its elements have the same type.
+Text goes in double quotes and has the type `Str`. `${…}` inserts a value. What is in the braces may not contain a `"` or a `{`. So `"${foods.join(", ")}"` is rejected. Write `list = foods.join(", ")` on a line above, and insert `${list}`. A list goes in square brackets, and all of its elements have the same type.
 
 ```faun
 dozen = 12
@@ -112,6 +112,20 @@ expect format_row("eggs", 12) == "eggs ........ 12"
 expect format_row("flour", 1) == "flour ....... 1"
 ```
 
+Each name is new. The compiler rejects a second use of `item` or `dots` for something else, even in an inner block or a pattern. A line may only give a name its next value, computed from the one before:
+
+```faun
+add_dozen : Nat -> Nat
+add_dozen(count) -> (
+  count = count + 12
+  count
+)
+
+expect add_dozen(3) == 15
+```
+
+Such a line has to be in the same block as the name, not in a branch or a lambda inside it.
+
 An `if` chooses between values. Its conditions are evaluated from the top, and the first that is true decides the result. Each `if` after the first means `else if`.
 
 ```faun
@@ -153,6 +167,8 @@ expect describe("eggs") == "no idea"
 ```
 
 The first pattern matches a list of three elements that starts with `"add"`. It names the other two `count` and `item`. The pattern `_` matches anything.
+
+A pattern can have conditions in place of its `then`, as in `[item] if item == "" then "nothing" else item`. An `if` after the `then` needs parentheses.
 
 Without that last line, some lists would match no pattern, and the compiler rejects the program:
 
@@ -201,8 +217,17 @@ expect {count: 10, *eggs} == {item: "eggs", count: 10}
 swap : (Str, Nat) -> (Nat, Str)
 swap(item, count) -> (count, item)
 
+count_of : (Str, Nat) -> Nat
+count_of(item, count) -> (
+  (first, _) = swap(item, count)
+  first
+)
+
 expect swap("eggs", 12) == (12, "eggs")
+expect count_of("eggs", 12) == 12
 ```
+
+The values of a pair have no names to read them by, so a pattern takes the pair apart, as `(first, _) =` does here. `(Str, Nat) -> Nat` is the type of a function with two parameters. One that takes a pair is an `((Str, Nat)) -> Nat`, and its clause is `f((item, count)) -> …`.
 
 ## Errors
 
@@ -259,6 +284,8 @@ expect parse_count("some") == Error(NotACount("some"))
 ```
 
 If the condition before `else return` is true, the function continues, here with `count` as the name of the value in the `Ok`. Otherwise it returns the value after `return`.
+
+To use `?` on the result of an `is` with several patterns, put the whole of it in parentheses: `(line.split(" ") is ( … ))?`.
 
 ## Repetition
 
@@ -435,6 +462,15 @@ $ printf 'add 3 eggs\nborrow a cup of sugar\n' | faun run main.fn
 
 The compiler infers which errors `report` can return: `Malformed`, `NotAnEntry` and `NotEnough`.
 
+`faun build` writes the program to a file, which runs on a machine without Faun:
+
+```console
+$ faun build main.fn -o pantry
+$ echo add 3 eggs | ./pantry
+```
+
+With `--target`, it builds for another system, as in `faun build main.fn --target x86_64-windows`. The other targets include `aarch64-macos`, and `wasm32-wasi` for programs that run in [Wasmtime](https://wasmtime.dev). A program for x86-64 needs a processor with AVX2, unless it is built with `--level x86-64-v1`.
+
 ## Files
 
 An open file has to be closed, and the compiler checks that it is.
@@ -448,7 +484,7 @@ main!(host) -> (
 )
 ```
 
-With `_ = file.close!()` before the `host.println!`, it compiles. Closing the file twice is rejected as well, and so is reading from a closed file. On every path through the program, an open file must be closed once, or returned to a caller, which then has to close it.
+With `_ = file.close!()` before the `host.println!`, it compiles. Closing the file twice is rejected as well, and so is reading from a closed file. On every path through the program, an open file must be closed once, or returned to a caller, which then has to close it. To close it before an early return, return a block: `else return (_ = file.close!() Error(TooLong))`.
 
 A `?` between opening and closing would create a path on which the file stays open. `close_after!` avoids that. It takes an open file and a function that uses it, and closes the file whatever the function returns.
 
@@ -475,7 +511,7 @@ $ printf 'add 12 eggs\nuse 2 eggs\n' > pantry.log
 $ faun run main.fn
 ```
 
-`main!` passes on only `host.files`, so `count_lines!` can read and write files but cannot print or use the network. The type of an effect has `=>` in place of `->`. `Nat`, `Map` and the other types so far are available everywhere, while `Files` and `close_after!` have to be imported. [The host's pages](/host/) list what `host` has on each target.
+`main!` passes on only `host.files`, so `count_lines!` can read and write files but cannot print or use the network. Even `host.files` only opens files in the folder where the program starts, and in the folders inside it. To read any other file, have the shell pass it as input: `faun run main.fn < /var/log/pantry.log`. The type of an effect has `=>` in place of `->`. `Nat`, `Map` and the other types so far are available everywhere, while `Files` and `close_after!` have to be imported. [The host's pages](/host/) list what `host` has on each target.
 
 ## Your own types
 
@@ -580,7 +616,19 @@ import month {Month}
 expect Month(13) > Month(12)
 ```
 
-If other files should create and match the values themselves, the line is `export {Month.*}`.
+If other files should create and match the values themselves, the line is `export {Month.*}`. A tag such as `Add` that no `:` declares belongs to no file, so it is used everywhere without an import.
+
+`faun docs` makes a website of what a module exports. It shows the comment directly above each definition, and the `expect` lines directly below as examples. A comment at the top of the file, followed by an empty line, describes the module.
+
+To use a module of another project, name its path at the top of `main.fn`, without the `.fn`:
+
+```
+package {uses: {calendar: "../calendar/month"}}
+
+import calendar {Month}
+```
+
+The specification has [the rest about packages](@/spec.md#packages), such as those with a URL.
 
 ## What Faun leaves out
 
@@ -588,7 +636,7 @@ If you know another language, you may miss some of these.
 
 List methods replace most loops. A loop that no method covers has to be written as a named function, which is longer.
 
-A function can be passed to another and called, but it cannot be returned, or stored in a list or a record. The compiler therefore knows which function every call runs. A table of actions has to be a list of tags, with a function that runs the action for each one.
+A function can be passed to another and called, but it cannot be returned, stored in a list or a record, or given a name in a block. The compiler therefore knows which function every call runs. A table of actions has to be a list of tags, with a function that runs the action for each one.
 
 A subtraction on `Nat`s stops at zero, and a division by zero is zero, so a mistake can produce a plausible number. Use `checked_sub` where the result could be negative, and check a divisor that could be zero.
 
