@@ -57,7 +57,7 @@ expect 7.0 / 2.0 == 3.5
 expect F64.round_of_nat(7) / 2.0 == 3.5
 ```
 
-Text goes in double quotes and has the type `Str`. `${…}` inserts a value. What is in the braces may not contain a `"` or a `{`. Give such a value a name on a line above, and insert the name. A list goes in square brackets, and all of its elements have the same type.
+Text goes in double quotes and has the type `Str`. `${…}` inserts a value. What is in the braces may not contain a `"` or a `{`. So `"${foods.join(", ")}"` is rejected. Write `list = foods.join(", ")` on a line above, and insert `${list}`. A list goes in square brackets, and all of its elements have the same type.
 
 ```faun
 dozen = 12
@@ -168,7 +168,7 @@ expect describe("eggs") == "no idea"
 
 The first pattern matches a list of three elements that starts with `"add"`. It names the other two `count` and `item`. The pattern `_` matches anything.
 
-The result of a pattern can be an `if` of its own, in parentheses: `[item] then (if item == "" then "nothing" else item)`.
+A pattern can have conditions in place of its `then`, as in `[item] if item == "" then "nothing" else item`. An `if` after the `then` needs parentheses.
 
 Without that last line, some lists would match no pattern, and the compiler rejects the program:
 
@@ -227,7 +227,7 @@ expect swap("eggs", 12) == (12, "eggs")
 expect count_of("eggs", 12) == 12
 ```
 
-The values of a pair have no names to read them by, so a pattern takes the pair apart, as `(first, _) =` does here.
+The values of a pair have no names to read them by, so a pattern takes the pair apart, as `(first, _) =` does here. `(Str, Nat) -> Nat` is the type of a function with two parameters. One that takes a pair is an `((Str, Nat)) -> Nat`, and its clause is `f((item, count)) -> …`.
 
 ## Errors
 
@@ -469,7 +469,7 @@ $ faun build main.fn -o pantry
 $ echo add 3 eggs | ./pantry
 ```
 
-With `--target`, it builds for another system, as in `faun build main.fn --target x86_64-windows`. The other targets include `aarch64-macos` and `wasm32-wasi`, whose programs run in [Wasmtime](https://wasmtime.dev).
+With `--target`, it builds for another system, as in `faun build main.fn --target x86_64-windows`. The other targets include `aarch64-macos`, and `wasm32-wasi` for programs that run in [Wasmtime](https://wasmtime.dev). A program for x86-64 needs a processor with AVX2, unless it is built with `--level x86-64-v1`.
 
 ## Files
 
@@ -511,7 +511,7 @@ $ printf 'add 12 eggs\nuse 2 eggs\n' > pantry.log
 $ faun run main.fn
 ```
 
-`main!` passes on only `host.files`, so `count_lines!` can read and write files but cannot print or use the network. The type of an effect has `=>` in place of `->`. `Nat`, `Map` and the other types so far are available everywhere, while `Files` and `close_after!` have to be imported. [The host's pages](/host/) list what `host` has on each target.
+`main!` passes on only `host.files`, so `count_lines!` can read and write files but cannot print or use the network. Even `host.files` only opens files in the folder where the program starts, and in the folders inside it. To read any other file, have the shell pass it as input: `faun run main.fn < /var/log/pantry.log`. The type of an effect has `=>` in place of `->`. `Nat`, `Map` and the other types so far are available everywhere, while `Files` and `close_after!` have to be imported. [The host's pages](/host/) list what `host` has on each target.
 
 ## Your own types
 

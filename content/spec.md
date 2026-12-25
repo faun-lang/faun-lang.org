@@ -509,7 +509,7 @@ A block is one or more lines in parentheses, and may appear wherever an expressi
 
 `pattern = expression` binds the names of the pattern from the next line to the end of the block.
 
-A line may bind a name that is already bound only to give it its next value. The expression must use the earlier value. The type may change, and other values that contain the earlier value keep it.
+A line may bind a name that is already bound only to give it its next value. The expression must name the earlier value. One computed from it on a line above does not count, so `{a, b} = f(a, b)` is accepted, but not `r = f(a, b)` and then `{a, b} = r`. The type may change, and other values that contain the earlier value keep it.
 
 ```faun
 rolls : Nat -> (Nat, Nat)
@@ -666,7 +666,7 @@ Each file with the extension `.fn` is a module. A *package* is a root module and
 
 ### Imports
 
-`import a.b {f, g: h, T, U.*}` brings definitions of another module into scope. The path is relative to the package's folder, and names either `a/b.fn` or `a/b/b.fn`. Having both is rejected. If the first part of the path is the name of a [dependency](#packages), `import dep {f}` reads the root module of that package, and `import dep.m {f}` a module that it exports. An import whose path names both a module and a dependency is rejected.
+`import a.b {f, g: h, T, U.*}` brings definitions of another module into scope. The path is relative to the package's folder, and names either `a/b.fn` or `a/b/b.fn`. Having both is rejected. If the first part of the path is the name of a [dependency](#packages), `import dep {f}` reads the root module of that package, and `import dep.m {f}` a module that it exports. An import whose path names both a module and a dependency is rejected, unless they are the same file.
 
 `g: h` renames `g` to `h`, which must be the same kind of name, with a `!` if and only if `g` has one. A list names each thing once. `U.*` imports a type with its constructors, so `U` is not listed beside it. A [tag](#constructors-and-tags) belongs to no module and is never imported. A constructor can also be imported by itself. With `T` alone, a constructor that is also named `T` comes with it, if it is exported, and the others are written `T.Name`. `T: U` renames that constructor too, and `T.*: U` renames only the type.
 
