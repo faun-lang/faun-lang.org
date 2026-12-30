@@ -64,11 +64,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798137328,
-        "narHash": "sha256-OXfDb6v2Qt5NqnrK7+yxf+wEhZKIoUkDF6o1hDR1cms=",
+        "lastModified": 1798606091,
+        "narHash": "sha256-4C3ne+pCEa22WLxT3ADrZe7TeBU4E5YkYzqPwBztBYA=",
         "owner": "faun-lang",
         "repo": "tree-sitter-faun",
-        "rev": "c4a60b9e7d32fa7f78ab2d637ce0a545c03176fc",
+        "rev": "35dc2341bc6a16509e28be92cb58529bd816f188",
         "type": "github"
       },
       "original": {
